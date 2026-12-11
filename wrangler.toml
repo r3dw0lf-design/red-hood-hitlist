@@ -1,11 +1,12 @@
 name = "red-hood-hitlist"
-main = "public/_worker.js"
+main = "src/worker.js"
 compatibility_date = "2025-01-01"
 
 [assets]
 directory = "./public"
 binding = "ASSETS"
 
+# Your D1 database (already filled in).
 [[d1_databases]]
 binding = "DB"
 database_name = "hitlist-db"
