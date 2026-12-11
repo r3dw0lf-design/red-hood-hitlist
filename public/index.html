@@ -1397,7 +1397,9 @@ cursor:pointer;
 
 }
 
-.parry-wrap{
+.parry-wrap{position:fixed!important;inset:0;z-index:99000;width:auto!important;margin:0!important;display:flex;flex-direction:column;justify-content:center;padding:0 24px;background:rgba(0,0,0,.88);touch-action:manipulation;}
+.parry-wrap .parry-track{width:100%;max-width:420px;height:28px;}
+.parry-wrap-old{
 
 position:relative;
 margin:10px auto;
@@ -2312,7 +2314,7 @@ Fictional DC Universe Interface • Red Hood Archive
 <button class="dpad-btn" data-key="arrowup" aria-label="Move up">▲</button>
 <div></div>
 <button class="dpad-btn" data-key="arrowleft" aria-label="Move left">◀</button>
-<button class="dpad-btn dpad-focus" data-key="shift" aria-label="Hold to focus-dodge">◆</button>
+<button class="dpad-btn dpad-focus" data-key="shield" id="shieldBtn" aria-label="Shield (Space)">🛡</button>
 <button class="dpad-btn" data-key="arrowright" aria-label="Move right">▶</button>
 <div></div>
 <button class="dpad-btn" data-key="arrowdown" aria-label="Move down">▼</button>
@@ -2322,7 +2324,7 @@ Fictional DC Universe Interface • Red Hood Archive
 </div>
 </div>
 
-<div class="fight-hint" id="fightHint">Use WASD or Arrow Keys to dodge — hold Shift to focus-dodge</div>
+<div class="fight-hint" id="fightHint">Use WASD or Arrow Keys to dodge — press SPACE or 🛡 to shield (Shift to focus-dodge)</div>
 
 <button class="fight-close" id="fightCloseBtn">RETREAT (forfeit this contract)</button>
 
@@ -5390,25 +5392,27 @@ if(!fight)return;
 fight.phase="parry";
 
 const tierData=CONTRACT_TIERS[fight.tier||"NORMAL"];
-const zoneWidth=Math.min(60,Math.round(tierData.parryZoneWidth*EASE.parryZone));
+const zoneWidth=Math.min(70,Math.round(tierData.parryZoneWidth*1.8));
 const zoneStart=8+Math.random()*(84-zoneWidth);
-const speed=2.1*tierData.parrySpeed*EASE.parryBarSpeed;
-const parryWindowMs=Math.round(tierData.parryWindow*EASE.parryTime);
+const speed=0.9*(1+(tierData.parrySpeed-1)*.5);
+const parryWindowMs=4500;
+const openedAt=performance.now();
+const canHit=()=>performance.now()-openedAt>350;
+const isHit=()=>pos>=zoneStart-4&&pos<=zoneStart+zoneWidth+4;
 
 setMessage("* A KNIFE LUNGES AT YOU — PARRY IT!"+(tierData.rank>1?" ("+tierData.label.replace(/^\S+\s/,"")+" target — tight window!)":""));
 sfxAlert();
 
-const box=document.querySelector(".battle-window");
 const wrap=document.createElement("div");
 
 wrap.className="parry-wrap";
 wrap.innerHTML=
 
 '<div class="lockpick-track parry-track"><div class="lockpick-zone parry-zone" id="parryZone"></div><div class="lockpick-needle parry-needle" id="parryNeedle"></div></div>'+
-'<div class="parry-hint">Hold SPACE to slow, release to parry — or click</div>'+
+'<div class="parry-hint">Tap PARRY (or press SPACE) when the needle is in the red zone</div>'+
 '<button class="action-btn parry-btn" id="parryHitBtn">⚔ PARRY!</button>';
 
-box.appendChild(wrap);
+document.body.appendChild(wrap);
 
 document.getElementById("parryZone").style.left=zoneStart+"%";
 document.getElementById("parryZone").style.width=zoneWidth+"%";
@@ -5418,9 +5422,11 @@ const hitBtn=document.getElementById("parryHitBtn");
 
 let pos=0,dir=1,resolved=false,rafId=null,slowFactor=1;
 
+let last=performance.now();
 function tick(){
-
-pos+=dir*speed*slowFactor;
+const t=performance.now();
+pos+=dir*speed*Math.min(50,t-last)/16.7;
+last=t;
 
 if(pos>=100){pos=100;dir=-1;}
 if(pos<=0){pos=0;dir=1;}
@@ -5525,36 +5531,18 @@ showMainMenu(true);
 
 }
 
-hitBtn.addEventListener("click",()=>{
-
-if(resolved)return;
-
-const inZone=pos>=zoneStart&&pos<=(zoneStart+zoneWidth);
-finish(inZone);
-
+hitBtn.addEventListener("pointerdown",e=>{
+e.preventDefault();
+if(!resolved&&canHit())finish(isHit());
 });
-
 function onParryKeyDown(e){
-
 if(e.code!=="Space"||resolved)return;
-
 e.preventDefault();
-if(!e.repeat)slowFactor=.4;
-
+if(!e.repeat&&canHit())finish(isHit());
 }
-
 function onParryKeyUp(e){
-
-if(e.code!=="Space"||resolved)return;
-
-e.preventDefault();
-slowFactor=1;
-
-const inZone=pos>=zoneStart&&pos<=(zoneStart+zoneWidth);
-finish(inZone);
-
+if(e.code==="Space")e.preventDefault();
 }
-
 document.addEventListener("keydown",onParryKeyDown);
 document.addEventListener("keyup",onParryKeyUp);
 
@@ -5668,6 +5656,22 @@ btn.addEventListener("mouseleave",release);
 
 });
 
+let shieldReadyAt=0;
+function useShield(){
+const now=performance.now();
+if(!fight||fight.phase!=="dodge"||!fight.dodgeState||now<shieldReadyAt)return;
+shieldReadyAt=now+4000;
+fight.dodgeState.invuln=1200;
+const b=document.getElementById("shieldBtn");
+b.style.opacity=".35";
+setTimeout(()=>{b.style.opacity="";},4000);
+}
+document.getElementById("shieldBtn").addEventListener("pointerdown",e=>{e.preventDefault();useShield();});
+window.addEventListener("keydown",e=>{
+if(e.code!=="Space"||!fight||fight.phase!=="dodge")return;
+e.preventDefault();
+if(!e.repeat)useShield();
+});
 function stopDodgeLoop(){
 
 if(fight&&fight.dodgeState&&fight.dodgeState.rafId){
@@ -5708,6 +5712,8 @@ rafId:null
 };
 
 fight.dodgeState=state;
+shieldReadyAt=0;
+document.getElementById("shieldBtn").style.opacity="";
 
 hideAllActionMenus();
 battleBoxWrap.classList.add("active");
