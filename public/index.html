@@ -7771,5 +7771,31 @@ init();
 <script data-cfasync="false">
 document.getElementById("classicBtn").addEventListener("click",function(){location.href="classic.html";});
 </script>
+<script data-cfasync="false">
+/* Forces a rename for accounts whose username breaks the rules. */
+(function(){
+var user=window.HL_BOOT&&window.HL_BOOT.user;
+if(!user)return;
+fetch("/api/me",{cache:"no-store"}).then(function(r){return r.json();}).then(function(d){
+if(!d.renameBy)return;
+var box=document.createElement("div");
+box.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:20px;color:#fff;font:14px/1.6 Poppins,sans-serif;text-align:center";
+box.innerHTML='<div style="max-width:360px;width:100%"><h2>CHANGE YOUR USERNAME</h2><p>Your username breaks the rules. Change it by <b id="rnDate"></b> or your account and progress will be deleted.</p><input id="rnName" maxlength="20" placeholder="New username" style="width:100%;box-sizing:border-box;padding:12px;margin:8px 0;font-size:16px"><p id="rnMsg" style="color:#ff8a95"></p><button id="rnBtn" class="engage-btn">SAVE NEW NAME</button><p>You will log in with the new name from now on.</p></div>';
+document.body.appendChild(box);
+box.addEventListener("keydown",function(e){e.stopPropagation();});
+document.getElementById("rnDate").textContent=new Date(d.renameBy*1000).toLocaleDateString();
+document.getElementById("rnBtn").onclick=function(){
+var msg=document.getElementById("rnMsg");
+fetch("/api/rename",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("rnName").value.trim()})})
+.then(function(r){return r.json();}).then(function(x){
+if(!x.username){msg.textContent=x.error;return;}
+user.username=x.username;
+localStorage.setItem("hl_auth_v1",JSON.stringify(user));
+location.reload();
+}).catch(function(){msg.textContent="Couldn't connect. Try again.";});
+};
+}).catch(function(){});
+})();
+</script>
 </body>
 </html>

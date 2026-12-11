@@ -13,6 +13,9 @@
  *  - Login / register / username-check are rate limited.
  */
 
+import { isOffensive } from "./namefilter.js";
+
+const RENAME_SECONDS = 7 * 24 * 3600;
 const PBKDF2_ITERATIONS = 100000;
 const SESSION_SECONDS = 30 * 24 * 3600;
 const MAX_SAVE_BYTES = 900000;
@@ -169,6 +172,7 @@ function checkUsername(name) {
   if (typeof name !== "string") return "Enter a username.";
   if (!USERNAME_RE.test(name)) return "Username must be 3–20 characters: letters, numbers and underscores only.";
   if (RESERVED.has(name.toLowerCase())) return "That username is reserved. Pick another one.";
+  if (isOffensive(name)) return "That username isn't allowed. Pick a clean one.";
   return null;
 }
 function checkPassword(pw, username) {
@@ -176,6 +180,53 @@ function checkPassword(pw, username) {
   if (pw.length > 128) return "Password is too long (max 128 characters).";
   if (username && pw.toLowerCase() === String(username).toLowerCase()) return "Password can't be the same as your username.";
   return null;
+}
+
+/* ---------- offensive names on existing accounts ---------- */
+
+const flagTable = (env) => env.DB.prepare("CREATE TABLE IF NOT EXISTS name_flags (user_id INTEGER PRIMARY KEY, deadline INTEGER NOT NULL)").run();
+
+async function removeUser(env, id) {
+  await env.DB.batch(["saves", "sessions", "name_flags"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id))
+    .concat(env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id)));
+}
+
+// The 7 days start the first time the player is shown the warning.
+async function nameStatus(env, user) {
+  if (!isOffensive(user.username)) return {};
+  await flagTable(env);
+  await env.DB.prepare("INSERT OR IGNORE INTO name_flags (user_id, deadline) VALUES (?, ?)").bind(user.id, now() + RENAME_SECONDS).run();
+  const row = await env.DB.prepare("SELECT deadline FROM name_flags WHERE user_id = ?").bind(user.id).first();
+  if (row.deadline <= now()) {
+    await removeUser(env, user.id);
+    return { deleted: true };
+  }
+  return { renameBy: row.deadline };
+}
+
+async function purgeExpired(env) {
+  await flagTable(env);
+  const { results } = await env.DB.prepare("SELECT u.id, u.username FROM name_flags f JOIN users u ON u.id = f.user_id WHERE f.deadline <= ?").bind(now()).all();
+  for (const u of results) if (isOffensive(u.username)) await removeUser(env, u.id);
+}
+
+async function rename(request, env, url) {
+  const session = await getSession(env, request, url);
+  if (!session) return fail(401, "Not signed in.", { code: "no_session" });
+  const { body, error } = await readJson(request);
+  if (error) return error;
+  const status = await nameStatus(env, session);
+  if (!status.renameBy) return fail(403, "This account doesn't need a new name.");
+  const username = typeof body.username === "string" ? body.username.trim() : "";
+  const bad = checkUsername(username);
+  if (bad) return fail(400, bad);
+  try {
+    await env.DB.prepare("UPDATE users SET username = ?, username_lower = ? WHERE id = ?").bind(username, username.toLowerCase(), session.id).run();
+  } catch (e) {
+    return fail(409, "That username is already taken.");
+  }
+  await env.DB.prepare("DELETE FROM name_flags WHERE user_id = ?").bind(session.id).run();
+  return json({ username });
 }
 
 /* ---------- route handlers ---------- */
@@ -239,6 +290,8 @@ async function login(request, env, url) {
     return fail(401, "Wrong username or password.", { code: "bad_credentials" });
   }
 
+  const status = await nameStatus(env, user);
+  if (status.deleted) return fail(401, "This account was deleted because its username was not changed in time.");
   await env.DB.prepare("DELETE FROM rate_limits WHERE key = ?").bind(perUserKey).run();
   await env.DB.prepare("UPDATE users SET last_login = ? WHERE id = ?").bind(now(), user.id).run();
   const cookie = await createSession(env, request, url, user.id);
@@ -254,7 +307,9 @@ async function logout(request, env, url) {
 async function me(request, env, url) {
   const session = await getSession(env, request, url);
   if (!session) return fail(401, "Not signed in.", { code: "no_session" });
-  return json({ user: { id: session.id, username: session.username } });
+  const status = await nameStatus(env, session);
+  if (status.deleted) return fail(401, "Not signed in.", { code: "no_session" });
+  return json({ user: { id: session.id, username: session.username }, renameBy: status.renameBy });
 }
 
 async function usernameCheck(request, env, url) {
@@ -379,6 +434,7 @@ async function handleApi(request, env) {
     if (path === "/api/register" && method === "POST") return await register(request, env, url);
     if (path === "/api/login" && method === "POST") return await login(request, env, url);
     if (path === "/api/logout" && method === "POST") return await logout(request, env, url);
+    if (path === "/api/rename" && method === "POST") return await rename(request, env, url);
     if (path === "/api/me" && method === "GET") return await me(request, env, url);
     if (path === "/api/username-check" && method === "GET") return await usernameCheck(request, env, url);
     if (path === "/api/save" && method === "GET") return await getSave(request, env, url);
@@ -393,6 +449,9 @@ async function handleApi(request, env) {
 }
 
 export default {
+  async scheduled(event, env) {
+    await purgeExpired(env);
+  },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) return handleApi(request, env);
