@@ -1,0 +1,9 @@
+name = "red-hood-hitlist"
+compatibility_date = "2025-01-01"
+pages_build_output_dir = "./public"
+
+# Your D1 database (already filled in).
+[[d1_databases]]
+binding = "DB"
+database_name = "hitlist-db"
+database_id = "b4fcbdca-e834-4082-bcd8-4bea8b8a0149"
