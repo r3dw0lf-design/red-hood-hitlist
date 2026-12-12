@@ -1789,7 +1789,7 @@ body.reduced-motion #lightningFlash{display:none;}
 .dlg-wrap.no-portrait .dlg-portrait{display:none;}
 .dlg-name{display:flex;align-items:center;gap:10px;margin:0 22px -1px;padding:8px 26px 8px 10px;font-family:Orbitron,sans-serif;font-weight:900;font-size:14px;letter-spacing:3px;color:#0a0002;background:linear-gradient(90deg,var(--spk),color-mix(in srgb,var(--spk) 55%,#000));clip-path:polygon(0 0,100% 0,calc(100% - 16px) 100%,0 100%);position:relative;z-index:1;filter:drop-shadow(0 0 10px var(--spk));}
 .dlg-wrap.side-r .dlg-name{clip-path:polygon(16px 0,100% 0,100% 100%,0 100%);padding:8px 10px 8px 26px;flex-direction:row-reverse;}
-.dlg-badge{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#0a0002;color:var(--spk);font-size:14px;font-weight:900;}
+.dlg-badge{flex:none;box-sizing:border-box;padding:0;line-height:1;letter-spacing:0;text-align:center;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#0a0002;color:var(--spk);font-size:14px;font-weight:900;}
 .dlg-box{position:relative;align-self:stretch;min-height:132px;padding:22px 26px 38px;background:linear-gradient(180deg,rgba(30,5,11,.9),rgba(8,1,4,.95));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid color-mix(in srgb,var(--spk) 55%,transparent);border-left:5px solid var(--spk);border-radius:6px 14px 14px 14px;box-shadow:0 0 34px color-mix(in srgb,var(--spk) 28%,transparent),0 14px 40px rgba(0,0,0,.7),inset 0 0 40px rgba(0,0,0,.55);overflow:hidden;}
 .dlg-wrap.side-r .dlg-box{border-left:1px solid color-mix(in srgb,var(--spk) 55%,transparent);border-right:5px solid var(--spk);border-radius:14px 6px 14px 14px;}
 .dlg-box::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--spk),transparent);opacity:.9;}
@@ -2115,6 +2115,7 @@ addEventListener("error",function(e){if(e.message)log(e.message+" @"+e.lineno);}
 addEventListener("unhandledrejection",function(e){log(e.reason);});})();
 </script>
 <script src="epi.v1.js"></script>
+<style>.dlg-portrait.photo img{max-width:min(70vw,360px);object-position:bottom}.dlg-wrap{max-width:calc(100% - 24px)}</style>
 </head>
 
 <body>
@@ -2477,6 +2478,7 @@ Unofficial fan project. Not affiliated with or endorsed by DC or Warner Bros. Di
 <li>Stronger security: rate limits on saves, request size limits and a timeout for slow connections</li>
 <li>Take over Black Mask’s network and the Iceberg Lounge, and replay the story with its boss fights from Lore</li>
 <li>Cash now buys med-kits, gear points, safehouse health upgrades and client trust</li>
+<li>Character portraits in story dialogue, and a centred name badge</li>
 <li>Six story bosses with new attacks, ending with Batman; chapters now unlock sooner</li>
 <li>Health bars drain smoothly and damage numbers float again, even with reduced motion or Epilepsy Mode on</li>
 <li>A feedback button on the main page, and a feedback pop-up when you finish the story</li>
@@ -2924,7 +2926,13 @@ const SPEAKERS={
 "INFORMANT":{color:"#4dd0e1",icon:"I",kind:"fedora",side:"r"},
 "THE BROKER":{color:"#ffcf4d",icon:"$",kind:"broker",side:"r"},
 "KINGPIN":{color:"#b388ff",icon:"K",kind:"kingpin",side:"r"},
-"THE FIXER":{color:"#7dff9b",icon:"F",kind:"generic",side:"r"}
+"THE FIXER":{color:"#7dff9b",icon:"F",kind:"generic",side:"r"},
+"BLACK MASK":{color:"#cfd6e6",icon:"B",kind:"photo",side:"r",src:"char-mask.v1.webp",w:392,h:460},
+"DEATHSTROKE":{color:"#ff8c32",icon:"D",kind:"photo",side:"r",src:"char-slade.v1.webp",w:318,h:460},
+"PENGUIN":{color:"#8fb4d8",icon:"P",kind:"photo",side:"r",src:"char-penguin.v1.webp",w:465,h:460},
+"JOKER":{color:"#8be04e",icon:"J",kind:"photo",side:"r",src:"char-joker.v1.webp",w:534,h:460},
+"NIGHTWING":{color:"#3aa8ff",icon:"N",kind:"photo",side:"r",src:"char-wing.v1.webp",w:274,h:310},
+"BATMAN":{color:"#ffd54f",icon:"B",kind:"photo",side:"r",src:"char-batman.v1.webp",w:510,h:425}
 };
 const SPEAKER_FALLBACK_COLORS=["#ff8a65","#81c784","#64b5f6","#f06292","#ffd54f"];
 
@@ -3218,7 +3226,10 @@ wrap.classList.remove("no-portrait");
 
 if(lastSpeaker!==name||!portrait.innerHTML){
 
-if(info.kind==="hood"){
+if(info.src){
+portrait.innerHTML='<img alt="'+escapeCS(name)+'" decoding="async" width="'+info.w+'" height="'+info.h+'" src="'+info.src+'">';
+portrait.classList.add("photo");
+}else if(info.kind==="hood"){
 portrait.innerHTML='<img alt="Red Hood" loading="lazy" decoding="async" width="380" height="363" src="'+RED_HOOD_PORTRAIT+'">';
 portrait.classList.add("photo");
 }else{
