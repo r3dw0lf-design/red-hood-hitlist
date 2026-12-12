@@ -2475,6 +2475,9 @@ Unofficial fan project. Not affiliated with or endorsed by DC or Warner Bros. Di
 <li>Faster loading: smaller main page, WebP portrait, non-blocking fonts and caching</li>
 <li>New Privacy Policy and Terms pages, and an unofficial fan project notice</li>
 <li>Stronger security: rate limits on saves, request size limits and a timeout for slow connections</li>
+<li>Take over Black Mask’s network and the Iceberg Lounge, and replay the story with its boss fights from Lore</li>
+<li>Cash now buys med-kits, gear points, safehouse health upgrades and client trust</li>
+<li>Six story bosses with new attacks, ending with Batman; chapters now unlock sooner</li>
 <li>Health bars drain smoothly and damage numbers float again, even with reduced motion or Epilepsy Mode on</li>
 <li>A feedback button on the main page, and a feedback pop-up when you finish the story</li>
 <li>Error logging to help fix bugs, a new tab icon and support for your device's reduced-motion setting</li>
@@ -3377,6 +3380,7 @@ let contracts,completedCount,failedCount,clientsLost,poolPointer,nextContractId,
 let streak,bestStreak,gearPoints,weaponLevels,sneakFinishCount;
 let medkits,bossesDefeated,ultimatesUsed;
 let totalDamageDealt,totalDamageTaken,totalEarnings;
+let cashSpent=0,safehouse=0;
 let unlockedAchievements,missionLog,settings;
 let reputation;
 let storyChapters;
@@ -3412,6 +3416,7 @@ sneakFinishCount=s.sneakFinishCount||0;
 totalDamageDealt=s.totalDamageDealt||0;
 totalDamageTaken=s.totalDamageTaken||0;
 totalEarnings=s.totalEarnings||0;
+cashSpent=s.cashSpent||0;safehouse=s.safehouse||0;
 unlockedAchievements=new Set(s.achievements||[]);
 missionLog=s.missionLog||[];
 settings=Object.assign({sound:true,reducedMotion:false,mobileMode:false,rainOff:false,fogOff:false,ambientOff:false},s.settings||{});
@@ -3445,6 +3450,7 @@ weaponLevels={crowbar:0,gun:0,knives:0};
 medkits=0;bossesDefeated=0;ultimatesUsed=0;
 sneakFinishCount=0;
 totalDamageDealt=0;totalDamageTaken=0;totalEarnings=0;
+cashSpent=0;safehouse=0;
 unlockedAchievements=new Set();
 missionLog=[];
 settings={sound:true,reducedMotion:false,mobileMode:false,rainOff:false,fogOff:false,ambientOff:false};
@@ -3465,7 +3471,7 @@ const payload={
 contracts,completedCount,failedCount,clientsLost,poolPointer,nextContractId,
 pool:CONTRACT_POOL,streak,bestStreak,gearPoints,weaponLevels,sneakFinishCount,
 medkits,bossesDefeated,ultimatesUsed,
-totalDamageDealt,totalDamageTaken,totalEarnings,
+totalDamageDealt,totalDamageTaken,totalEarnings,cashSpent,safehouse,
 achievements:Array.from(unlockedAchievements),
 missionLog,settings,reputation,
 storyChapters:Array.from(storyChapters),
@@ -4499,6 +4505,7 @@ poolPointer++;
 
 let tries=0;
 
+while(window.HLStory&&HLStory.dead(pooled.client)&&tries<50){pooled=CONTRACT_POOL[poolPointer%CONTRACT_POOL.length];poolPointer++;tries++;}
 while(trustOf(pooled.client)<20&&tries<8){
 pooled=CONTRACT_POOL[poolPointer%CONTRACT_POOL.length];
 poolPointer++;
@@ -5787,7 +5794,7 @@ hideAllActionMenus();
 const tierDataForParry=CONTRACT_TIERS[fight.tier||"NORMAL"];
 const parryChance=(fight.archetype==="ASSASSIN"?.4:.25)+(tierDataForParry.rank-1)*.05;
 
-if(Math.random()<parryChance){
+if(!fight.story&&Math.random()<parryChance){
 
 triggerKnifeParry();
 return;
@@ -6190,6 +6197,7 @@ swordChance:Math.min(.92,base.swordChance*(hpFrac<.3?1.15:1))
 }
 
 function spawnProjectile(){
+if(window.HLBoss&&HLBoss.spawn(state,W,H))return;
 
 const pattern=getEffectivePattern();
 const edge=nextEdge();
@@ -6264,6 +6272,7 @@ ctx.fillRect(offsetX+c*scale,offsetY+r*scale,scale,scale);
 }
 
 function drawProjectile(p){
+if(p.draw){p.draw(ctx,p);return;}
 ctx.save();
 ctx.translate(p.x,p.y);
 ctx.rotate(Math.atan2(p.vy,p.vx));
@@ -6363,19 +6372,20 @@ const p=state.projectiles[i];
 
 p.x+=p.vx*(dt/1000);
 p.y+=p.vy*(dt/1000);
+if(p.tick)p.tick(p,dt);
 
-if(p.x<-30||p.x>W+30||p.y<-30||p.y>H+30){
+if(!p.keep&&(p.x<-30||p.x>W+30||p.y<-30||p.y>H+30)){
 
 state.projectiles.splice(i,1);
 continue;
 
 }
 
-if(state.invuln<=0){
+if(state.invuln<=0&&!p.harmless){
 
 const horizontal=Math.abs(p.vx)>Math.abs(p.vy);
-const pw=p.type==="bullet"?4:(horizontal?9:2);
-const ph=p.type==="bullet"?4:(horizontal?2:9);
+const pw=p.w?p.w:p.r?p.r:p.type==="bullet"?4:(horizontal?9:2);
+const ph=p.h?p.h:p.r?p.r:p.type==="bullet"?4:(horizontal?2:9);
 
 const closestX=Math.max(p.x-pw,Math.min(state.hx,p.x+pw));
 const closestY=Math.max(p.y-ph,Math.min(state.hy,p.y+ph));
@@ -6408,7 +6418,7 @@ sfxDodgeHit();
 updateHPBars();
 addUltimateCharge(8);
 
-state.invuln=EASE.invuln;
+state.invuln=fight.story?900:EASE.invuln;
 state.projectiles.splice(i,1);
 
 if(fight.playerHP<=0){
@@ -7753,7 +7763,7 @@ const entries=[
 {tag:'PROLOGUE',name:'GOTHAM CITY — NIGHT',blurb:'Where it all starts.',scenes:INTRO_CUTSCENE,open:true},
 ...STORY_CHAPTERS.map(ch=>({tag:ch.name.split(' — ')[0],name:ch.name.split(' — ')[1]||ch.name,blurb:ch.blurb,scenes:ch.scenes,open:got(ch.id),need:ch.at+' contracts'})),
 {tag:'SIDE STORY',name:'THE BLACK MARKET',blurb:'A stranger on a burner phone opens a door.',scenes:FIXER_CUTSCENE,open:typeof marketUnlocked!=='undefined'&&marketUnlocked,need:'5 contracts'},
-{tag:'EPILOGUE',name:'GOTHAM CITY, DAWN',blurb:'The rain breaks.',scenes:FINALE_CUTSCENE,open:got('finale'),need:(STORY_CHAPTERS[STORY_CHAPTERS.length-1].at+10)+' contracts'}
+{tag:'EPILOGUE',name:'GOTHAM CITY, DAWN',blurb:'The rain breaks.',scenes:FINALE_CUTSCENE,open:got('finale'),need:'Defeat Batman'}
 ];
 const unlocked=entries.filter(e=>e.open).length;
 lore.innerHTML='<h3>LORE ARCHIVE</h3><div class="lore-sub">'+unlocked+' / '+entries.length+' scenes unlocked — replay any scene you have seen. Click, tap, or press Space / Enter to continue.</div><div class="lore-grid"></div>';
@@ -8233,5 +8243,6 @@ location.reload();
 }).catch(function(){});
 })();
 </script>
+<script src="story.v1.js"></script>
 </body>
 </html>
