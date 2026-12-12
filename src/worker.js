@@ -28,7 +28,7 @@ const now = () => Math.floor(Date.now() / 1000);
 const json = (data, status = 200, extra = {}) =>
   new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...extra },
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Strict-Transport-Security": "max-age=31536000", ...extra },
   });
 
 const fail = (status, error, extra = {}) => json({ error, ...extra }, status);
@@ -109,6 +109,7 @@ function sessionCookie(url, token, maxAge) {
 async function readJson(request) {
   const type = request.headers.get("Content-Type") || "";
   if (!type.toLowerCase().includes("application/json")) return { error: fail(415, "Expected JSON.") };
+  if (Number(request.headers.get("Content-Length") || 0) > 2000000) return { error: fail(413, "Request is too large.") };
   try {
     const body = await request.json();
     if (!body || typeof body !== "object" || Array.isArray(body)) return { error: fail(400, "Bad request.") };
@@ -335,6 +336,10 @@ async function getSave(request, env, url) {
 async function putSave(request, env, url) {
   const session = await getSession(env, request, url);
   if (!session) return fail(401, "Not signed in.", { code: "no_session" });
+  // generous cap: stops a script hammering the database
+  const wait = await rateBlocked(env, `save:${session.id}`, 300);
+  if (wait) return fail(429, `Saving too often. Try again in ${waitText(wait)}.`);
+  await rateHit(env, `save:${session.id}`, 600);
   const { body, error } = await readJson(request);
   if (error) return error;
 
@@ -416,6 +421,23 @@ async function deleteAccount(request, env, url) {
   return json({ ok: true }, 200, { "Set-Cookie": sessionCookie(url, "", 0) });
 }
 
+/* ---------- monitoring ---------- */
+
+async function health(env) {
+  await env.DB.prepare("SELECT 1").first();
+  return json({ ok: true });
+}
+
+async function clientLog(request, env) {
+  const key = `log:${clientIp(request)}`;
+  if (await rateBlocked(env, key, 20)) return fail(429, "Slow down.");
+  await rateHit(env, key, 3600);
+  const { body, error } = await readJson(request);
+  if (error) return error;
+  console.error("client error", String(body.message || "").slice(0, 300));
+  return json({ ok: true });
+}
+
 /* ---------- router ---------- */
 
 async function handleApi(request, env) {
@@ -441,6 +463,8 @@ async function handleApi(request, env) {
     if (path === "/api/save" && method === "PUT") return await putSave(request, env, url);
     if (path === "/api/password" && method === "POST") return await changePassword(request, env, url);
     if (path === "/api/delete-account" && method === "POST") return await deleteAccount(request, env, url);
+    if (path === "/api/health" && method === "GET") return await health(env);
+    if (path === "/api/log" && method === "POST") return await clientLog(request, env);
     return fail(404, "Not found.");
   } catch (e) {
     console.error("api error", e && e.stack ? e.stack : e);

@@ -15,3 +15,7 @@ database_id = "b4fcbdca-e834-4082-bcd8-4bea8b8a0149"
 # Daily cleanup of accounts that did not rename in time.
 [triggers]
 crons = ["0 3 * * *"]
+
+# Keeps error logs viewable in the Cloudflare dashboard.
+[observability]
+enabled = true

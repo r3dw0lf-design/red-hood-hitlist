@@ -1,6 +1,15 @@
 /*
   X-Content-Type-Options: nosniff
+  Strict-Transport-Security: max-age=31536000
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https:; media-src 'self' data: blob:; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+
+# 90-day cache. These names are versioned: if you change a file, rename it (v1 -> v2).
+/portrait.v1.webp
+  Cache-Control: public, max-age=7776000, immutable
+/epi.v1.js
+  Cache-Control: public, max-age=7776000, immutable
+/favicon.svg
+  Cache-Control: public, max-age=7776000

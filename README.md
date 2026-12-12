@@ -92,6 +92,13 @@ npm run dev        # http://localhost:8788
 | Nothing happens on `/api/...` locally | Use `npm run dev` (it runs the worker). Opening `index.html` directly still works, but only in offline mode. |
 | Fonts / hero image missing | They load from the internet (Google Fonts and an external image host). That's separate from accounts. |
 
+## Before going public
+
+- **Backups:** D1 Time Travel. `npx wrangler d1 time-travel info hitlist-db` shows a restore point; `npx wrangler d1 time-travel restore hitlist-db --timestamp=<time>` restores it (overwrites the database, so practise on a copy).
+- **Uptime:** point a monitor at `/api/health`.
+- **Logs:** Workers dashboard → your Worker → Logs.
+- **Spending:** stay on the free plan, or set a billing alert if you upgrade.
+
 ## Managing players
 
 View accounts in the dashboard: D1 → `hitlist-db` → Console:
