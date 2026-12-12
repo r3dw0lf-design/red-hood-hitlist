@@ -10,7 +10,10 @@
 <meta property="og:type" content="website">
 <meta name="theme-color" content="#120000">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<style>@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+<style>@media (prefers-reduced-motion:reduce){.battle-window.shake,.battle-window.shake-light,.battle-window.shake-heavy{animation:none!important}html{scroll-behavior:auto!important}}
+/* gentle, non-flashing combat feedback stays on in every motion mode */
+html body .pixel-hpbar-bg .pixel-hpbar-fill{transition:width .5s ease-out!important}
+html body .dmg-float.dmg-float{animation:dmgUp 1s forwards!important}
 .legal-links a{color:#ffb3b3;margin:0 8px;text-decoration:underline}.hl-legal{font-size:12px;color:#ccc;text-align:center;margin-top:10px}.hl-legal a{color:#fff}</style>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2313,6 +2316,36 @@ No client will hire you now.
 
 </div>
 
+<button type="button" id="fbJump" style="position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:900;padding:12px 18px;border-radius:999px;border:2px solid #fff;background:#d81b3c;color:#fff;font:600 14px Poppins,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.6);cursor:pointer">💬 Feedback</button>
+<div id="fbBox" style="max-width:420px;width:calc(100% - 32px);margin:24px auto;padding:18px;text-align:center;border:2px solid #ff3355;border-radius:14px;background:#1d0b10">
+<label for="fbNote" style="display:block;margin-bottom:10px;color:#fff;font:600 18px Poppins,sans-serif">💬 Send us feedback</label>
+<textarea id="fbNote" maxlength="500" rows="3" placeholder="Found a bug or have an idea?" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #6b2630;background:#160a0c;color:#fff;font:16px Poppins,sans-serif;resize:vertical"></textarea>
+<button type="button" id="fbSend" class="settings-btn" style="position:static;margin-top:8px">SEND</button>
+<div id="fbMsg" role="status" style="min-height:1.4em;margin-top:6px;font-size:13px;color:#ddd"></div>
+</div>
+<script>
+(function(){var $=function(i){return document.getElementById(i);};
+function wire(n,b,m){n.addEventListener("keydown",function(e){if(e.key!=="Escape"&&e.key!=="Tab")e.stopPropagation();});
+b.addEventListener("click",function(){var t=n.value.trim();if(!t){m.textContent="Write a note first.";return;}
+b.disabled=true;m.textContent="Sending…";
+fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({note:t})})
+.then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error);n.value="";m.textContent="Thanks, your note was sent.";});})
+.catch(function(){m.textContent="Couldn’t send. Check your connection and try again later.";})
+.then(function(){b.disabled=false;});});}
+wire($("fbNote"),$("fbSend"),$("fbMsg"));
+$("fbJump").addEventListener("click",function(){$("fbBox").scrollIntoView({block:"center"});$("fbNote").focus({preventScroll:true});});
+window.showFeedbackPopup=function(){
+if(document.documentElement.classList.contains("hl-locked")||$("fbPop"))return;
+var d=document.createElement("dialog");d.id="fbPop";
+d.style.cssText="margin:auto;width:calc(100% - 32px);max-width:420px;box-sizing:border-box;padding:20px;text-align:center;border:2px solid #ff3355;border-radius:14px;background:#1d0b10;color:#fff;font:15px/1.5 Poppins,sans-serif";
+d.innerHTML='<h2 style="margin-bottom:8px">Story complete!</h2><label for="fbPopNote">What did you think of it?</label><textarea id="fbPopNote" maxlength="500" rows="4" style="width:100%;margin-top:10px;padding:10px;border-radius:8px;background:#160a0c;color:#fff;font:16px Poppins,sans-serif"></textarea><button type="button" id="fbPopSend" class="settings-btn" style="position:static;margin:10px 6px 0;padding:12px 18px">SEND</button><button type="button" id="fbPopClose" class="settings-btn" style="position:static;margin:10px 6px 0;padding:12px 18px">CLOSE</button><div id="fbPopMsg" role="status" style="min-height:1.4em;margin-top:8px"></div>';
+document.body.appendChild(d);
+wire($("fbPopNote"),$("fbPopSend"),$("fbPopMsg"));
+$("fbPopClose").onclick=function(){d.close();};
+d.addEventListener("close",function(){d.remove();});
+d.showModal();};})();
+</script>
+
 <footer>
 
 Unofficial fan project. Not affiliated with or endorsed by DC or Warner Bros. Discovery.<br>
@@ -2432,9 +2465,21 @@ Unofficial fan project. Not affiliated with or endorsed by DC or Warner Bros. Di
 <div class="battle-window updatelog-window">
 
 <div class="battle-title">📓 UPDATE LOG</div>
-<div class="updatelog-version">CURRENT VERSION: 7.1</div>
+<div class="updatelog-version">CURRENT VERSION: 7.2</div>
 
 <div class="updatelog-scroll">
+<div class="updatelog-entry">
+<div class="updatelog-tag">v7.2 — HEALTH, SPEED &amp; PRIVACY</div>
+<ul>
+<li>Health warning on first visit, plus Epilepsy Mode in Settings to reduce flashing and motion (it cannot remove all risk)</li>
+<li>Faster loading: smaller main page, WebP portrait, non-blocking fonts and caching</li>
+<li>New Privacy Policy and Terms pages, and an unofficial fan project notice</li>
+<li>Stronger security: rate limits on saves, request size limits and a timeout for slow connections</li>
+<li>Health bars drain smoothly and damage numbers float again, even with reduced motion or Epilepsy Mode on</li>
+<li>A feedback button on the main page, and a feedback pop-up when you finish the story</li>
+<li>Error logging to help fix bugs, a new tab icon and support for your device's reduced-motion setting</li>
+</ul>
+</div>
 <div class="updatelog-entry">
 <div class="updatelog-tag">v7.1 — BLACK MARKET REDESIGN &amp; PARRY FIX</div>
 <ul>
@@ -3016,7 +3061,7 @@ if(!storyChapters.has("finale")&&completedCount>=STORY_CHAPTERS[STORY_CHAPTERS.l
 storyChapters.add("finale");
 saveGame();
 
-setTimeout(()=>playCutscene(FINALE_CUTSCENE,()=>{showToast("🏆 \"THE BROKER\" campaign complete — the city is yours now.");}),350);
+setTimeout(()=>playCutscene(FINALE_CUTSCENE,()=>{showToast("🏆 \"THE BROKER\" campaign complete — the city is yours now.");if(window.showFeedbackPopup)window.showFeedbackPopup();}),350);
 
 }
 

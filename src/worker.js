@@ -187,8 +187,11 @@ function checkPassword(pw, username) {
 
 const flagTable = (env) => env.DB.prepare("CREATE TABLE IF NOT EXISTS name_flags (user_id INTEGER PRIMARY KEY, deadline INTEGER NOT NULL)").run();
 
+const feedbackTable = (env) => env.DB.prepare("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, note TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+
 async function removeUser(env, id) {
-  await env.DB.batch(["saves", "sessions", "name_flags"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id))
+  await feedbackTable(env);
+  await env.DB.batch(["saves", "sessions", "name_flags", "feedback"].map((t) => env.DB.prepare(`DELETE FROM ${t} WHERE user_id = ?`).bind(id))
     .concat(env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id)));
 }
 
@@ -413,7 +416,9 @@ async function deleteAccount(request, env, url) {
     await rateHit(env, `pw:${session.id}`, 900);
     return fail(401, "Password is wrong.");
   }
+  await feedbackTable(env);
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM feedback WHERE user_id = ?").bind(session.id),
     env.DB.prepare("DELETE FROM saves WHERE user_id = ?").bind(session.id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(session.id),
     env.DB.prepare("DELETE FROM users WHERE id = ?").bind(session.id),
@@ -436,6 +441,24 @@ async function clientLog(request, env) {
   if (error) return error;
   console.error("client error", String(body.message || "").slice(0, 300));
   return json({ ok: true });
+}
+
+/* ---------- feedback ---------- */
+
+async function feedback(request, env, url) {
+  const key = `fb:${clientIp(request)}`;
+  const wait = await rateBlocked(env, key, 5);
+  if (wait) return fail(429, `Too many notes. Try again in ${waitText(wait)}.`);
+  const { body, error } = await readJson(request);
+  if (error) return error;
+  const note = typeof body.note === "string" ? body.note.trim() : "";
+  if (!note || note.length > 500) return fail(400, "Write a note of 1 to 500 characters.");
+  await rateHit(env, key, 3600);
+  const session = await getSession(env, request, url);
+  await feedbackTable(env);
+  await env.DB.prepare("INSERT INTO feedback (user_id, username, note, created_at) VALUES (?, ?, ?, ?)")
+    .bind(session ? session.id : null, session ? session.username : null, note, now()).run();
+  return json({ ok: true }, 201);
 }
 
 /* ---------- router ---------- */
@@ -465,6 +488,7 @@ async function handleApi(request, env) {
     if (path === "/api/delete-account" && method === "POST") return await deleteAccount(request, env, url);
     if (path === "/api/health" && method === "GET") return await health(env);
     if (path === "/api/log" && method === "POST") return await clientLog(request, env);
+    if (path === "/api/feedback" && method === "POST") return await feedback(request, env, url);
     return fail(404, "Not found.");
   } catch (e) {
     console.error("api error", e && e.stack ? e.stack : e);

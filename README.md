@@ -99,6 +99,14 @@ npm run dev        # http://localhost:8788
 - **Logs:** Workers dashboard → your Worker → Logs.
 - **Spending:** stay on the free plan, or set a billing alert if you upgrade.
 
+## Reading feedback
+
+D1 → `hitlist-db` → Console:
+
+```sql
+SELECT datetime(created_at,'unixepoch') AS sent, username, note FROM feedback ORDER BY id DESC LIMIT 50;
+```
+
 ## Managing players
 
 View accounts in the dashboard: D1 → `hitlist-db` → Console:
