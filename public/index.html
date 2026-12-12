@@ -2419,6 +2419,7 @@ Fictional DC Universe Interface • Red Hood Archive
 <li>Black Market emojis replaced with a custom-drawn icon set: every gun, the Phantom Weave vest, the Med-Kit pack, GP, locks and badges</li>
 <li>Every item now shows stat bars (damage, accuracy, crit, sneak, guard, heal) with a white tick marking your equipped gear and green/red +/− comparisons, plus effective HP for armor</li>
 <li>Buttons tell you exactly what is missing: how many more GP, or how much reputation you need</li>
+<li>Every icon is now drawn by a JavaScript sprite engine (reusable parts, auto-centering, and canvas sprites for game scenes)</li>
 <li>Knife Parry now opens in a clean centered panel with a bigger, clearer PARRY button</li>
 </ul>
 </div>
@@ -3895,107 +3896,223 @@ fitAll();
 
 }
 
-/* ---------- v7.1: BLACK MARKET CUSTOM ICON SET ---------- */
+/* ---------- v7.1: BLACK MARKET ---------- */
+
+/* ---------- v7.2: JAVASCRIPT SPRITE ENGINE ----------
+   Every Black Market icon is DRAWN BY CODE from small reusable parts.
+   MKX builds SVG, mkDef() registers an icon (auto-centered), and
+   mkSprite() turns any icon into a canvas sprite for game scenes.      */
+
+const MKX={
+at(o){let s="";for(const k in o){if(o[k]!==undefined&&o[k]!==null)s+=" "+k+'="'+o[k]+'"';}return s;},
+el(t,o,inner){return "<"+t+MKX.at(o)+(inner==null?"/>":">"+inner+"</"+t+">");},
+rect(x,y,w,h,o){return MKX.el("rect",Object.assign({x:x,y:y,width:w,height:h},o));},
+path(d,o){return MKX.el("path",Object.assign({d:d},o));},
+circle(cx,cy,r,o){return MKX.el("circle",Object.assign({cx:cx,cy:cy,r:r},o));},
+ellipse(cx,cy,rx,ry,o){return MKX.el("ellipse",Object.assign({cx:cx,cy:cy,rx:rx,ry:ry},o));},
+g(inner,o){return MKX.el("g",o||{},inner);},
+poly(pts,o){return MKX.el("polygon",Object.assign({points:pts.map(p=>p.join(",")).join(" ")},o));}
+};
+
+const MK_INK="#0b1418";
+/* shared look: fill + dark outline */
+function mkF(fill,o){return Object.assign({fill:fill,stroke:MK_INK,"stroke-width":1.2,"stroke-linejoin":"round"},o||{});}
+/* thin stroke-only line style */
+function mkL(color,w,o){return Object.assign({fill:"none",stroke:color,"stroke-width":w,"stroke-linecap":"round"},o||{});}
+
+/* ---- parametric shape helpers ---- */
+function mkStarPts(cx,cy,R,r,n){
+const p=[];
+for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rad=i%2?r:R;p.push([+(cx+rad*Math.cos(a)).toFixed(2),+(cy+rad*Math.sin(a)).toFixed(2)]);}
+return p;
+}
+function mkStar(cx,cy,R,r,n,o){return MKX.poly(mkStarPts(cx,cy,R,r,n),o);}
+
+function mkGearBody(teeth){
+let t="";
+for(let i=0;i<teeth;i++)t+=MKX.rect(21,2.5,6,9,{rx:1.5,transform:"rotate("+(i*360/teeth)+" 24 24)"});
+return MKX.g(t+MKX.circle(24,24,14),{fill:"url(#mkGold)",stroke:"#6b4a08","stroke-width":1})+
+MKX.circle(24,24,6.5,{fill:"#2a1a05",stroke:"#6b4a08","stroke-width":1.2});
+}
 
 function mkWeave(){
 let s="";
-for(let i=-48;i<=48;i+=6){s+='M'+i+' 0L'+(i+48)+' 48M'+(i+48)+' 0L'+i+' 48';}
+for(let i=-48;i<=48;i+=6)s+="M"+i+" 0L"+(i+48)+" 48M"+(i+48)+" 0L"+i+" 48";
 return s;
 }
-function mkGear(){
-let t="";
-for(let i=0;i<8;i++)t+='<rect x="21" y="2.5" width="6" height="9" rx="1.5" transform="rotate('+(i*45)+' 24 24)"/>';
-return t;
+
+/* ---- gun parts ---- */
+function mkRound(x,y){ /* hollow-point cartridge */
+return MKX.path("M"+x+" "+(y+15)+"V"+(y+7)+"q0-4 4-6.5 4 2.5 4 6.5v8z",mkF("url(#mkCopper)",{"stroke-width":1.1}))+
+MKX.rect(x,y+10.5,8,4.5,mkF("url(#mkGold)",{"stroke-width":1}))+
+MKX.ellipse(x+4,y+3,1.8,2.4,{fill:"#1a0d05"});
 }
 
-const MK_DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>'+
-'<linearGradient id="mkSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3f6"/><stop offset=".45" stop-color="#a3b3bc"/><stop offset="1" stop-color="#46555f"/></linearGradient>'+
-'<linearGradient id="mkDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4852"/><stop offset="1" stop-color="#11191d"/></linearGradient>'+
-'<linearGradient id="mkGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6ffca"/><stop offset="1" stop-color="#1f9d4f"/></linearGradient>'+
-'<linearGradient id="mkRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8497"/><stop offset="1" stop-color="#a3122c"/></linearGradient>'+
-'<linearGradient id="mkGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b0"/><stop offset="1" stop-color="#b9851a"/></linearGradient>'+
-'<linearGradient id="mkCopper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd9a8"/><stop offset="1" stop-color="#a85a1c"/></linearGradient>'+
-'<linearGradient id="mkVestG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b4a3a"/><stop offset="1" stop-color="#07140f"/></linearGradient>'+
+/* semi-auto pistol: o = {x,y,L,h,ch,fw,gr,gh,sup} */
+function mkPistol(o){
+const x=o.x,y=o.y,L=o.L,h=o.h,ch=o.ch||0,x0=x+1,fy=y+h,gr=o.gr,fw=o.fw,gh=o.gh;
+let s=MKX.path("M"+x+" "+y+"h"+(L-ch)+(ch?"l"+ch+" "+(ch*.875):"")+"V"+fy+"H"+x+"z",mkF("url(#mkSteel)"));
+for(let i=0;i<3;i++)s+=MKX.path("M"+(x+4+i*3)+" "+(y+1.5)+"v"+(h-3),{stroke:MK_INK,"stroke-opacity":.45,"stroke-width":1.1});
+if(!o.sup)s+=MKX.rect(x+L-16,y+2,8,2.6,{rx:1,fill:MK_INK,"fill-opacity":.55});
+if(o.sup){
+const sx=x+L;
+s+=MKX.rect(sx,y-2,16,12,{rx:3.5,fill:"url(#mkDark)",stroke:MK_INK,"stroke-width":1.2});
+for(let i=0;i<3;i++)s+=MKX.path("M"+(sx+4+i*4)+" "+(y-1.5)+"v11",{stroke:"#7dff9b","stroke-width":1.3,"stroke-opacity":.85});
+s+=MKX.path("M"+(sx+1.5)+" "+(y+.5)+"h13",{stroke:"#fff","stroke-opacity":.3,"stroke-width":1});
+s+=MKX.path("M"+(sx+18)+" "+y+"q2.6 4 0 8",mkL("#7dff9b",1.4,{"stroke-opacity":.45}));
+}
+s+=MKX.path("M"+x0+" "+fy+"h"+fw+"l-2.6 4H"+gr+"l-3 "+gh+"q-.2 1-1.2 1H"+(x0+2.4)+"q-1 0-.9-1z",mkF("url(#mkDark)"));
+for(let i=0;i<3;i++)s+=MKX.path("M"+(x0+4-i*.5)+" "+(fy+6+i*4)+"l5-1",{stroke:"#7dff9b","stroke-opacity":.6,"stroke-width":1});
+s+=MKX.path("M"+(gr+1.5)+" "+(fy+4.2)+"v1.8q0 2.4 2.8 2.4H"+(gr+9)+"q2 0 2-2v-4",mkL("#9fb0ba",1.6));
+s+=MKX.path("M"+(gr+5.5)+" "+(fy+1)+"v4",mkL("#cfd8dc",1.6));
+return s;
+}
+
+/* revolver drawn pointing up (rotated by the caller) */
+function mkRevolver(){
+return MKX.path("M21.5 5h5v15h-5z",mkF("url(#mkSteel)",{"stroke-width":1.1}))+
+MKX.path("M23 6v13",{stroke:"#fff","stroke-opacity":.55,"stroke-width":1})+
+MKX.rect(19,18,10,13,mkF("url(#mkSteel)",{rx:3,"stroke-width":1.1}))+
+MKX.path("M22.2 20.5v8M25.8 20.5v8",mkL(MK_INK,1.2,{"stroke-opacity":.55}))+
+MKX.path("M20 30h8l2.2 13q.2 1.1-.9 1.1h-9.4q-1.1 0-.9-1.1z",mkF("url(#mkDark)",{"stroke-width":1.1}))+
+MKX.circle(24,38,1.3,{fill:"#7dff9b"});
+}
+/* n revolvers fanned out around the grips */
+function mkCrossed(angle){
+return MKX.g(mkRevolver(),{transform:"rotate("+(-angle)+" 24 44)"})+
+MKX.g(mkRevolver(),{transform:"rotate("+angle+" 24 44)"})+
+mkStar(24,7.6,5.2,2.5,5,mkF("url(#mkGold)",{stroke:"#6b4a08","stroke-width":.7}));
+}
+
+function mkCannon(){
+return MKX.circle(42,17,9,{fill:"url(#mkGlow)"})+
+MKX.path("M44.5 17h3M43 11.5l3-2.5M43 22.5l3 2.5",mkL("#ff9a5c",1.4))+
+MKX.rect(14,11,26,10,mkF("url(#mkSteel)",{rx:1.8}))+
+MKX.rect(16,9,22,2.6,mkF("url(#mkDark)",{rx:1,"stroke-width":.9}))+
+MKX.path("M24 13v6M28 13v6M32 13v6",mkL(MK_INK,1.5,{"stroke-opacity":.6}))+
+MKX.rect(38.5,10,4.5,12,mkF("url(#mkRed)",{rx:1.2,"stroke-width":1}))+
+MKX.rect(5,10.5,14,14,mkF("url(#mkSteel)",{rx:4}))+
+MKX.path("M9.5 13.5v8M14.5 13.5v8",mkL(MK_INK,1.3,{"stroke-opacity":.5}))+
+MKX.path("M5.5 12L2.5 8.5h5.5z",mkF("url(#mkDark)",{"stroke-width":1}))+
+MKX.path("M6 24h12l-2.5 17q-.2 1.1-1.3 1.1H9.7q-1.1 0-1.3-1.1z",mkF("url(#mkDark)"))+
+MKX.circle(12,30,1.4,{fill:"url(#mkGold)"})+MKX.circle(11,36,1.4,{fill:"url(#mkGold)"})+
+MKX.path("M18.5 24v2.5q0 3.5 3.5 3.5h5",mkL("#9fb0ba",1.6));
+}
+
+/* ---- armor + supplies ---- */
+const MK_VEST_D="M15 5q4 7 9 7t9-7l9 6-4.5 9-4.5-2.5V41q0 2-2 2H17q-2 0-2-2V17.5L10.5 20 6 11z";
+function mkVest(){
+return MKX.path(MK_VEST_D,{fill:"url(#mkVestG)"})+
+MKX.g(MKX.path(mkWeave(),{fill:"none",stroke:"#7dff9b","stroke-opacity":.28,"stroke-width":1})+
+MKX.path("M24 12v32",{stroke:"#7dff9b","stroke-opacity":.7,"stroke-width":1.2})+
+MKX.path("M17 22h14M17 29h14",{stroke:"#7dff9b","stroke-opacity":.5,"stroke-width":1.2}),{"clip-path":"url(#mkVestClip)"})+
+MKX.path(MK_VEST_D,{fill:"none",stroke:"#7dff9b","stroke-width":1.6,"stroke-linejoin":"round"})+
+MKX.path("M17 46q2-3 4 0t4 0 4 0 3.5 0",mkL("#7dff9b",1.3,{"stroke-opacity":.55}));
+}
+
+/* a stack of n med-kit cases, front one carries the cross */
+function mkCaseStack(n){
+const back=[["#145c33","#3fbf6a"],["#0f3a22","#2c7a43"]];
+let s="";
+for(let i=Math.min(n-1,2);i>=1;i--)s+=MKX.rect(7+i*5,17-i*6,26,22,{rx:4,fill:back[i-1][0],stroke:back[i-1][1],"stroke-width":1.2});
+s+=MKX.rect(7,17,28,25,mkF("url(#mkRed)",{rx:4.5,stroke:"#3a0610","stroke-width":1.3}))+
+MKX.path("M15 17v-3.5q0-1.5 1.5-1.5h9q1.5 0 1.5 1.5V17",mkL("#eef3f6",1.8))+
+MKX.rect(19,23,4,13,{rx:1,fill:"#fff"})+MKX.rect(14.5,27.5,13,4,{rx:1,fill:"#fff"})+
+MKX.path("M10 20h22",mkL("#fff",1.2,{"stroke-opacity":.35}));
+return s;
+}
+
+/* ---- gradients, shared by every icon ---- */
+function mkGrad(id,a,b,mid){
+return '<linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+a+'"/>'+(mid?'<stop offset=".45" stop-color="'+mid+'"/>':'')+'<stop offset="1" stop-color="'+b+'"/></linearGradient>';
+}
+const MK_DEFS_INNER=
+mkGrad("mkSteel","#eef3f6","#46555f","#a3b3bc")+
+mkGrad("mkDark","#3a4852","#11191d")+
+mkGrad("mkGreen","#b6ffca","#1f9d4f")+
+mkGrad("mkRed","#ff8497","#a3122c")+
+mkGrad("mkGold","#fff0b0","#b9851a")+
+mkGrad("mkCopper","#ffd9a8","#a85a1c")+
+mkGrad("mkVestG","#1b4a3a","#07140f")+
 '<radialGradient id="mkGlow"><stop offset="0" stop-color="#ff5a3c" stop-opacity=".95"/><stop offset=".5" stop-color="#ff2d55" stop-opacity=".45"/><stop offset="1" stop-color="#ff2d55" stop-opacity="0"/></radialGradient>'+
-'<clipPath id="mkVestClip"><path d="M15 5q4 7 9 7t9-7l9 6-4.5 9-4.5-2.5V41q0 2-2 2H17q-2 0-2-2V17.5L10.5 20 6 11z"/></clipPath>'+
-'</defs></svg>';
+'<clipPath id="mkVestClip"><path d="'+MK_VEST_D+'"/></clipPath>';
+const MK_DEFS='<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>'+MK_DEFS_INNER+'</defs></svg>';
 
-const MK_REVOLVER='<path d="M21.5 5h5v15h-5z" fill="url(#mkSteel)" stroke="#0b1418" stroke-width="1.1" stroke-linejoin="round"/><path d="M23 6v13" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>'+
-'<rect x="19" y="18" width="10" height="13" rx="3" fill="url(#mkSteel)" stroke="#0b1418" stroke-width="1.1"/><path d="M22.2 20.5v8M25.8 20.5v8" stroke="#0b1418" stroke-opacity=".55" stroke-width="1.2" stroke-linecap="round"/>'+
-'<path d="M20 30h8l2.2 13q.2 1.1-.9 1.1h-9.4q-1.1 0-.9-1.1z" fill="url(#mkDark)" stroke="#0b1418" stroke-width="1.1" stroke-linejoin="round"/><circle cx="24" cy="38" r="1.3" fill="#7dff9b"/>';
+/* ---- auto-center: measure the drawing, build a tight square viewBox ---- */
+function mkMeasure(inner){
+try{
+const s=document.createElementNS("http://www.w3.org/2000/svg","svg");
+s.setAttribute("width","200");s.setAttribute("height","200");
+s.style.cssText="position:absolute;left:-9999px;top:0;visibility:hidden";
+s.innerHTML="<g>"+inner+"</g>";
+document.body.appendChild(s);
+const bb=s.firstChild.getBBox();
+document.body.removeChild(s);
+const size=Math.max(bb.width,bb.height)+4,cx=bb.x+bb.width/2,cy=bb.y+bb.height/2;
+return [+(cx-size/2).toFixed(1),+(cy-size/2).toFixed(1),+size.toFixed(1),+size.toFixed(1)];
+}catch(e){return [0,0,48,48];}
+}
 
-const MKI={
-hollow:'<svg viewBox="3 8.5 40 40" aria-hidden="true">'+
-'<path d="M5 13h32l4 3.5V22H5z" fill="url(#mkSteel)" stroke="#0b1418" stroke-width="1.2" stroke-linejoin="round"/>'+
-'<path d="M9 14.5v6M12 14.5v6M15 14.5v6" stroke="#0b1418" stroke-opacity=".45" stroke-width="1.1"/>'+
-'<rect x="25" y="15" width="8" height="2.6" rx="1" fill="#0b1418" fill-opacity=".55"/>'+
-'<path d="M6 22h19l-2.6 4H18l-3 15q-.2 1-1.2 1H8.4q-1 0-.9-1z" fill="url(#mkDark)" stroke="#0b1418" stroke-width="1.2" stroke-linejoin="round"/>'+
-'<path d="M10 28l5-1M9.5 32l5-1M9 36l5-1" stroke="#7dff9b" stroke-opacity=".6" stroke-width="1"/>'+
-'<path d="M19.5 26.2v1.8q0 2.4 2.8 2.4H27q2 0 2-2v-4" fill="none" stroke="#9fb0ba" stroke-width="1.6" stroke-linecap="round"/>'+
-'<path d="M23.5 23v4" stroke="#cfd8dc" stroke-width="1.6" stroke-linecap="round"/>'+
-'<path d="M33 44V36q0-4 4-6.500 4 2.500 4 6.500v8z" fill="url(#mkCopper)" stroke="#0b1418" stroke-width="1.1" stroke-linejoin="round"/>'+
-'<rect x="33" y="39.500" width="8" height="4.500" fill="url(#mkGold)" stroke="#0b1418" stroke-width="1"/>'+
-'<ellipse cx="37" cy="32" rx="1.800" ry="2.400" fill="#1a0d05"/></svg>',
+/* ---- icon registry: built once on first use, cached ---- */
+const MKI={};
+function mkDef(name,build,box){
+let cache=null;
+Object.defineProperty(MKI,name,{enumerable:true,get(){
+if(cache===null){const b=build();const bx=box||mkMeasure(b);cache='<svg viewBox="'+bx.join(" ")+'" aria-hidden="true">'+b+'</svg>';}
+return cache;
+}});
+}
+/* small 16px UI glyphs (use currentColor so CSS can tint them) */
+function mkGlyph(name,inner){MKI[name]='<svg viewBox="0 0 16 16" aria-hidden="true">'+inner+'</svg>';}
+function mkGlyph24(name,inner){MKI[name]='<svg viewBox="0 0 24 24" aria-hidden="true">'+inner+'</svg>';}
+const CC="currentColor";
 
-viper:'<svg viewBox="2 4.9 45.3 45.3" aria-hidden="true">'+
-'<path d="M4 15h22v8H4z" fill="url(#mkSteel)" stroke="#0b1418" stroke-width="1.2" stroke-linejoin="round"/>'+
-'<path d="M8 16.500v5M11 16.500v5M14 16.500v5" stroke="#0b1418" stroke-opacity=".45" stroke-width="1.1"/>'+
-'<rect x="26" y="13" width="16" height="12" rx="3.500" fill="url(#mkDark)" stroke="#0b1418" stroke-width="1.2"/>'+
-'<path d="M30 13.500v11M34 13.500v11M38 13.500v11" stroke="#7dff9b" stroke-width="1.300" stroke-opacity=".85"/>'+
-'<path d="M27.500 15.500h13" stroke="#fff" stroke-opacity=".3" stroke-width="1"/>'+
-'<path d="M44 15q2.600 4 0 8" fill="none" stroke="#7dff9b" stroke-opacity=".45" stroke-width="1.400" stroke-linecap="round"/>'+
-'<path d="M5 23h15l-2.500 4H14l-3 14q-.2 1-1.200 1H6.400q-1 0-.9-1z" fill="url(#mkDark)" stroke="#0b1418" stroke-width="1.200" stroke-linejoin="round"/>'+
-'<path d="M7.500 29l4.500-1M7 33l4.500-1M6.500 37l4.500-1" stroke="#7dff9b" stroke-opacity=".6" stroke-width="1"/>'+
-'<path d="M16 27v1.500q0 2.400 2.800 2.400H23q2 0 2-2v-5" fill="none" stroke="#9fb0ba" stroke-width="1.600" stroke-linecap="round"/>'+
-'<path d="M20 24v4" stroke="#cfd8dc" stroke-width="1.600" stroke-linecap="round"/></svg>',
+/* items */
+mkDef("hollow",()=>mkPistol({x:5,y:13,L:36,h:9,ch:4,fw:19,gr:18,gh:15})+mkRound(33,29));
+mkDef("viper",()=>mkPistol({x:4,y:15,L:22,h:8,fw:15,gr:14,gh:14,sup:true}));
+mkDef("bulldogs",()=>mkCrossed(27),[1.5,1,45,45]);
+mkDef("judgment",()=>MKX.g(mkCannon(),{transform:"translate(-3.5 3) scale(.9)"}),[-3.2,1.7,47.7,47.7]);
+mkDef("phantom",mkVest,[1.5,3,45,45]);
+mkDef("medpack",()=>mkCaseStack(3));
+mkDef("gp",()=>mkGearBody(8),[0,0,48,48]);
 
-bulldogs:'<svg viewBox="1.5 1 45 45" aria-hidden="true"><g transform="rotate(-27 24 44)">'+MK_REVOLVER+'</g><g transform="rotate(27 24 44)">'+MK_REVOLVER+'</g>'+
-'<path d="M24 2.500l1.500 3.200 3.400.4-2.500 2.300.7 3.400-3.100-1.700-3.100 1.700.7-3.400-2.500-2.300 3.400-.4z" fill="url(#mkGold)" stroke="#6b4a08" stroke-width=".7" stroke-linejoin="round"/></svg>',
+/* UI glyphs */
+mkGlyph24("lock",MKX.path("M7 11V8a5 5 0 0 1 10 0v3",mkL(CC,2.2))+MKX.rect(4.5,11,15,11,{rx:2.5,fill:CC})+MKX.circle(12,16,1.8,{fill:"#0a0a0a"}));
+mkGlyph24("check",MKX.circle(12,12,10,{fill:CC})+MKX.path("M7 12.5l3.5 3.5L17 9",mkL("#06140b",2.6,{"stroke-linejoin":"round"})));
+mkGlyph24("cart",MKX.path("M2.5 4h3l2.4 11h10.2l2.2-8H6.8",mkL(CC,2,{"stroke-linejoin":"round"}))+MKX.circle(9.5,19.5,1.8,{fill:CC})+MKX.circle(17,19.5,1.8,{fill:CC}));
+MKI.shades='<svg viewBox="0 0 32 20" aria-hidden="true">'+MKX.rect(2,5,28,1.5,{fill:CC})+MKX.path("M3.5 6.5h10.5v4.5q0 5.5-5.5 5.5T3.5 11z",{fill:CC})+MKX.path("M18 6.5h10.5V11q0 5.5-5 5.5T18 11z",{fill:CC})+MKX.path("M14 8.5q2-1.5 4 0",mkL(CC,1.6))+MKX.path("M5.5 8.5h4M20 8.5h4",mkL("#fff",1.2,{"stroke-opacity":.5}))+'</svg>';
+mkGlyph("dmg",MKX.path("M9.5 1L3 9h4l-1.2 6L13 6.5H9z",{fill:CC}));
+mkGlyph("acc",MKX.circle(8,8,6,mkL(CC,1.5))+MKX.circle(8,8,2.5,mkL(CC,1.4))+MKX.path("M8 .5v3M8 12.5v3M.5 8h3M12.5 8h3",mkL(CC,1.3,{"stroke-linecap":"butt"})));
+mkGlyph("crit",mkStar(8,8.5,7.3,3.2,5,{fill:CC}));
+mkGlyph("sneak",MKX.path("M1 8q7-8 14 0-7 8-14 0z",mkL(CC,1.5,{"stroke-linejoin":"round"}))+MKX.circle(8,8,2.3,{fill:CC}));
+mkGlyph("guard",MKX.path("M8 1l6 2v5q0 4.5-6 7-6-2.5-6-7V3z",mkL(CC,1.5,{"stroke-linejoin":"round"}))+MKX.path("M8 4.5v7",mkL(CC,1.3,{"stroke-linecap":"butt"})));
+mkGlyph("heal",MKX.path("M6 1.5h4V6h4.5v4H10v4.5H6V10H1.5V6H6z",{fill:CC}));
+mkGlyph("hp",MKX.path("M8 14.5S1.5 10.5 1.5 6a3.3 3.3 0 0 1 6.5-.8A3.3 3.3 0 0 1 14.5 6c0 4.5-6.5 8.5-6.5 8.5z",{fill:CC}));
+mkGlyph("stock",MKX.path("M1.5 5L8 2l6.5 3v6L8 14l-6.5-3z",mkL(CC,1.4,{"stroke-linejoin":"round"}))+MKX.path("M1.5 5L8 8l6.5-3M8 8v6",mkL(CC,1.3,{"stroke-linejoin":"round"})));
 
-judgment:'<svg viewBox="-3.2 1.7 47.7 47.7" aria-hidden="true">'+'<g transform="translate(-3.500 3) scale(.9)">'+
-'<circle cx="42" cy="17" r="9" fill="url(#mkGlow)"/>'+
-'<path d="M44.500 17h3M43 11.500l3-2.500M43 22.500l3 2.500" stroke="#ff9a5c" stroke-width="1.400" stroke-linecap="round"/>'+
-'<rect x="14" y="11" width="26" height="10" rx="1.800" fill="url(#mkSteel)" stroke="#0b1418" stroke-width="1.200"/>'+
-'<rect x="16" y="9" width="22" height="2.600" rx="1" fill="url(#mkDark)" stroke="#0b1418" stroke-width=".9"/>'+
-'<path d="M24 13v6M28 13v6M32 13v6" stroke="#0b1418" stroke-opacity=".6" stroke-width="1.500" stroke-linecap="round"/>'+
-'<rect x="38.500" y="10" width="4.500" height="12" rx="1.200" fill="url(#mkRed)" stroke="#0b1418" stroke-width="1"/>'+
-'<rect x="5" y="10.500" width="14" height="14" rx="4" fill="url(#mkSteel)" stroke="#0b1418" stroke-width="1.200"/>'+
-'<path d="M9.500 13.500v8M14.500 13.500v8" stroke="#0b1418" stroke-opacity=".5" stroke-width="1.300" stroke-linecap="round"/>'+
-'<path d="M5.500 12L2.500 8.500h5.500z" fill="url(#mkDark)" stroke="#0b1418" stroke-width="1" stroke-linejoin="round"/>'+
-'<path d="M6 24h12l-2.500 17q-.2 1.100-1.300 1.100H9.700q-1.100 0-1.300-1.100z" fill="url(#mkDark)" stroke="#0b1418" stroke-width="1.200" stroke-linejoin="round"/>'+
-'<circle cx="12" cy="30" r="1.400" fill="url(#mkGold)"/><circle cx="11" cy="36" r="1.400" fill="url(#mkGold)"/>'+
-'<path d="M18.500 24v2.500q0 3.500 3.500 3.500h5" fill="none" stroke="#9fb0ba" stroke-width="1.600" stroke-linecap="round"/></g></svg>',
-
-phantom:'<svg viewBox="1.5 3 45 45" aria-hidden="true">'+
-'<path d="M15 5q4 7 9 7t9-7l9 6-4.500 9-4.500-2.500V41q0 2-2 2H17q-2 0-2-2V17.500L10.500 20 6 11z" fill="url(#mkVestG)"/>'+
-'<g clip-path="url(#mkVestClip)"><path d="'+mkWeave()+'" stroke="#7dff9b" stroke-opacity=".28" stroke-width="1" fill="none"/>'+
-'<path d="M24 12v32" stroke="#7dff9b" stroke-opacity=".7" stroke-width="1.200"/><path d="M17 22h14M17 29h14" stroke="#7dff9b" stroke-opacity=".5" stroke-width="1.200"/></g>'+
-'<path d="M15 5q4 7 9 7t9-7l9 6-4.500 9-4.500-2.500V41q0 2-2 2H17q-2 0-2-2V17.500L10.500 20 6 11z" fill="none" stroke="#7dff9b" stroke-width="1.600" stroke-linejoin="round"/>'+
-'<path d="M17 46q2-3 4 0t4 0 4 0 3.500 0" fill="none" stroke="#7dff9b" stroke-opacity=".55" stroke-width="1.300" stroke-linecap="round"/></svg>',
-
-medpack:'<svg viewBox="4.5 3 41 41" aria-hidden="true">'+
-'<rect x="17" y="5" width="26" height="22" rx="4" fill="#0f3a22" stroke="#2c7a43" stroke-width="1.200"/>'+
-'<rect x="12.500" y="10.500" width="26" height="22" rx="4" fill="#145c33" stroke="#3fbf6a" stroke-width="1.200"/>'+
-'<path d="M17 18v-3.500q0-1.500 1.500-1.500h9q1.500 0 1.500 1.500V18" fill="none" stroke="#cfd8dc" stroke-width="1.600" stroke-linecap="round"/>'+
-'<rect x="7" y="17" width="28" height="25" rx="4.500" fill="url(#mkRed)" stroke="#3a0610" stroke-width="1.300"/>'+
-'<path d="M15 17v-3.500q0-1.500 1.500-1.500h9q1.500 0 1.500 1.500V17" fill="none" stroke="#eef3f6" stroke-width="1.800" stroke-linecap="round"/>'+
-'<rect x="19" y="23" width="4" height="13" rx="1" fill="#fff"/><rect x="14.500" y="27.500" width="13" height="4" rx="1" fill="#fff"/>'+
-'<path d="M10 20h22" stroke="#fff" stroke-opacity=".35" stroke-width="1.200" stroke-linecap="round"/></svg>',
-
-gp:'<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="url(#mkGold)" stroke="#6b4a08" stroke-width="1">'+mkGear()+'<circle cx="24" cy="24" r="14"/></g><circle cx="24" cy="24" r="6.500" fill="#2a1a05" stroke="#6b4a08" stroke-width="1.200"/></svg>',
-lock:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/><rect x="4.500" y="11" width="15" height="11" rx="2.500" fill="currentColor"/><circle cx="12" cy="16" r="1.800" fill="#0a0a0a"/></svg>',
-check:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7 12.500l3.500 3.500L17 9" fill="none" stroke="#06140b" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-cart:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 4h3l2.400 11h10.200l2.200-8H6.800" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9.500" cy="19.500" r="1.800" fill="currentColor"/><circle cx="17" cy="19.500" r="1.800" fill="currentColor"/></svg>',
-shades:'<svg viewBox="0 0 32 20" aria-hidden="true"><path d="M2 5h28v1.500H2z" fill="currentColor"/><path d="M3.500 6.500h10.500v4.500q0 5.500-5.500 5.500T3.500 11z" fill="currentColor"/><path d="M18 6.500h10.500V11q0 5.500-5 5.500T18 11z" fill="currentColor"/><path d="M14 8.500q2-1.500 4 0" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round"/><path d="M5.500 8.500h4M20 8.500h4" stroke="#fff" stroke-opacity=".5" stroke-width="1.200" stroke-linecap="round"/></svg>',
-dmg:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.500 1L3 9h4l-1.200 6L13 6.500H9z" fill="currentColor"/></svg>',
-acc:'<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.500"/><circle cx="8" cy="8" r="2.500" fill="none" stroke="currentColor" stroke-width="1.400"/><path d="M8 0.500v3M8 12.500v3M0.500 8h3M12.500 8h3" stroke="currentColor" stroke-width="1.300"/></svg>',
-crit:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l2 4.600 5 .5-3.800 3.300 1.200 4.900L8 11.700 3.600 14.300l1.200-4.900L1 6.100l5-.5z" fill="currentColor"/></svg>',
-sneak:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8q7-8 14 0-7 8-14 0z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.300" fill="currentColor"/></svg>',
-guard:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 2v5q0 4.500-6 7-6-2.500-6-7V3z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/><path d="M8 4.500v7" stroke="currentColor" stroke-width="1.300"/></svg>',
-heal:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.500h4V6h4.500v4H10v4.500H6V10H1.500V6H6z" fill="currentColor"/></svg>',
-hp:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5S1.500 10.500 1.500 6a3.300 3.300 0 0 1 6.500-.8A3.300 3.300 0 0 1 14.500 6c0 4.500-6.500 8.500-6.500 8.500z" fill="currentColor"/></svg>',
-stock:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 5L8 2l6.500 3v6L8 14l-6.500-3z" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"/><path d="M1.500 5L8 8l6.500-3M8 8v6" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linejoin="round"/></svg>'
-};
+/* ---- SPRITES: rasterize any icon to a canvas (for fights, cutscenes, etc.) ----
+   usage:  ctx.drawImage(mkSprite("viper",64),x,y)   or   img.src=mkSpriteURL("gp")  */
+const MK_SPR={};
+function mkSvgText(name,color,size){
+let s=MKI[name];
+if(!s)return "";
+s=s.replace(/currentColor/g,color||"#ffffff");
+return s.replace(/^<svg /,'<svg xmlns="http://www.w3.org/2000/svg" width="'+(size||256)+'" height="'+(size||256)+'" ').replace(/^(<svg[^>]*>)/,"$1<defs>"+MK_DEFS_INNER+"</defs>");
+}
+function mkSpriteURL(name,color,size){return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(mkSvgText(name,color,size));}
+function mkSprite(name,px,color){
+const key=name+"|"+px+"|"+(color||"");
+if(MK_SPR[key])return MK_SPR[key];
+const dpr=Math.max(1,Math.min(3,window.devicePixelRatio||1));
+const c=document.createElement("canvas");
+c.width=c.height=Math.round(px*dpr);
+c.style.width=c.style.height=px+"px";
+const img=new Image();
+img.onload=()=>{c.getContext("2d").drawImage(img,0,0,c.width,c.height);c.dataset.ready="1";};
+img.src=mkSpriteURL(name,color,c.width);
+MK_SPR[key]=c;
+return c;
+}
 
 const MK_GUN_ICON={hollow:"hollow",viper:"viper",bulldogs:"bulldogs",judgment:"judgment"};
 const MK_GUN_ROLE={hollow:"ALL-ROUNDER",viper:"STEALTH",bulldogs:"CRIT BUILD",judgment:"HEAVY HITTER"};
