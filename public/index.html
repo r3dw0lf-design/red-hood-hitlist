@@ -1931,33 +1931,48 @@ body{background:radial-gradient(ellipse at 50% -10%,#4a0710,#12070a 45%,#08060a)
 
 
 /* ===== v7.1 BLACK MARKET ICONS ===== */
-.market-panel .arm-top{grid-template-columns:68px minmax(0,1fr) auto}
-.market-panel .arm-icon{width:68px;height:68px;padding:5px;box-sizing:border-box;background:radial-gradient(circle at 50% 30%,#12432a,#06140b 75%);border:1px solid #2c7a43;border-radius:12px;box-shadow:inset 0 0 14px rgba(0,0,0,.65),0 0 12px rgba(60,255,120,.14)}
+.market-panel .mk-head{align-items:center}
+.market-panel .mk-head h3{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+.mk-title-ic{display:block;flex:none;width:30px;height:20px;color:#7dff9b;filter:drop-shadow(0 0 6px rgba(60,255,120,.6))}
+.mk-title-ic svg,.mk-tab-ic svg{display:block;width:100%;height:100%}
+#tabMarket:not([hidden]){display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.mk-tab-ic{display:block;flex:none;width:20px;height:13px}
+.market-panel .gp-chip{display:inline-flex;align-items:center;gap:7px;line-height:1;white-space:nowrap}
+.mk-gp{display:block;flex:none;width:18px;height:18px}
+.mk-gp svg{display:block;width:100%;height:100%}
+.mk-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:2px 0 0;font:600 9px Orbitron,sans-serif;letter-spacing:1px;color:#8fb89c;text-transform:uppercase}
+.mk-legend span{display:inline-flex;align-items:center;gap:6px}
+.mk-legend u{display:block;width:2px;height:12px;background:#fff;opacity:.8}
+.mk-legend em{font-style:normal;font-weight:700}
+.mk-legend em.up{color:#7dff9b}.mk-legend em.down{color:#ff6b81}
+.market-panel .arm-card{padding:14px;gap:10px}
+.market-panel .arm-top{grid-template-columns:68px minmax(0,1fr);gap:12px;align-items:center}
+.market-panel .arm-icon{width:68px;height:68px;padding:6px;box-sizing:border-box;flex:none;background:radial-gradient(circle at 50% 30%,#12432a,#06140b 75%);border:1px solid #2c7a43;border-radius:12px;box-shadow:inset 0 0 14px rgba(0,0,0,.65),0 0 12px rgba(60,255,120,.14)}
+.market-panel .arm-name.fit-text{white-space:normal;overflow:visible;line-height:1.3;overflow-wrap:anywhere}
+.market-panel .arm-tag{margin-top:4px}
+.market-panel .arm-desc{flex:1 1 auto;min-height:36px}
 .mk-ic{display:block;width:100%;height:100%}
 .mk-ic svg{display:block;width:100%;height:100%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.55))}
 .arm-card:hover .mk-ic svg{filter:drop-shadow(0 0 6px rgba(125,255,155,.45))}
-.mk-title-ic{display:inline-block;width:30px;height:20px;vertical-align:-3px;margin-right:10px;color:#7dff9b;filter:drop-shadow(0 0 6px rgba(60,255,120,.6))}
-.mk-title-ic svg,.mk-tab-ic svg{display:block;width:100%;height:100%}
-.mk-tab-ic{display:inline-block;width:20px;height:13px;vertical-align:-2px;margin-right:7px}
-.mk-gp{display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:7px}
-.mk-gp svg{display:block;width:100%;height:100%}
-.market-panel .arm-stats{padding:0;background:none}
-.mk-stats{display:grid;gap:7px;background:rgba(0,0,0,.4);border:1px solid rgba(125,255,155,.14);border-radius:9px;padding:9px 10px}
-.mk-stat{display:grid;grid-template-columns:14px 38px minmax(30px,1fr) auto;gap:7px;align-items:center;font:600 10px Orbitron,sans-serif;letter-spacing:.5px}
+.market-panel .arm-stats{padding:0;background:none;margin:0}
+.mk-stats{display:grid;gap:8px;background:rgba(0,0,0,.4);border:1px solid rgba(125,255,155,.14);border-radius:9px;padding:10px 11px}
+.mk-stat{display:grid;grid-template-columns:14px 40px minmax(24px,1fr) 58px 36px;column-gap:8px;align-items:center;height:16px;font:600 10px Orbitron,sans-serif;letter-spacing:.5px}
 .mk-si{display:block;width:14px;height:14px;color:#7dff9b}
-.mk-si-crit{color:#ffd54f}.mk-si-dmg{color:#ff8a9a}.mk-si-sneak{color:#9b8cff}.mk-si-guard{color:#7fd4ff}.mk-si-heal{color:#ff6b81}.mk-si-stock{color:#ffd9a0}
+.mk-si-crit{color:#ffd54f}.mk-si-dmg{color:#ff8a9a}.mk-si-sneak{color:#9b8cff}.mk-si-guard{color:#7fd4ff}.mk-si-heal,.mk-si-hp{color:#ff6b81}.mk-si-stock{color:#ffd9a0}
 .mk-si svg{display:block;width:100%;height:100%}
-.mk-sl{color:#b6ffca;font-size:9px;letter-spacing:1px}
-.mk-bar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}
+.mk-sl{color:#b6ffca;font-size:9px;letter-spacing:1px;white-space:nowrap}
+.mk-bar{position:relative;display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.1)}
 .mk-bar i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#1f9d4f,#7dff9b)}
-.mk-val{display:flex;align-items:baseline;justify-content:flex-end;gap:5px;min-width:74px;text-align:right;white-space:nowrap}
-.mk-val b{color:#fff;font-weight:700}
-.mk-val em{font-style:normal;font-size:9px;font-weight:700}
-.mk-val em.up{color:#7dff9b}.mk-val em.down{color:#ff6b81}
-.market-panel .arm-btn{display:flex;align-items:center;justify-content:center;gap:7px;font-size:10px}
-.mk-bi{display:inline-block;width:15px;height:15px;flex:none}
+.mk-bar u{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#fff;opacity:.85;border-radius:1px;box-shadow:0 0 4px rgba(255,255,255,.6)}
+.mk-v{display:block;color:#fff;font-weight:700;text-align:right;white-space:nowrap}
+.mk-d{display:block;font-style:normal;font-size:9px;font-weight:700;text-align:right;white-space:nowrap}
+.mk-d.up{color:#7dff9b}.mk-d.down{color:#ff6b81}
+.market-panel .arm-foot{margin-top:0}
+.market-panel .arm-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;font-size:10px;line-height:1.2;box-sizing:border-box}
+.mk-bi{display:block;flex:none;width:15px;height:15px}
 .mk-bi svg{display:block;width:100%;height:100%}
 .market-panel .arm-btn:disabled .mk-bi{opacity:.75}
+@media(max-width:420px){.mk-stat{grid-template-columns:14px 36px minmax(18px,1fr) 52px 32px;column-gap:6px}.mk-stats{padding:10px 9px}}
 
 /* ===== v5.0 ULTIMATE FX ===== */
 .ult-fx{position:absolute;inset:0;z-index:60;pointer-events:none;display:none;overflow:hidden}
@@ -2402,7 +2417,7 @@ Fictional DC Universe Interface • Red Hood Archive
 <div class="updatelog-tag">v7.1 — BLACK MARKET REDESIGN &amp; PARRY FIX</div>
 <ul>
 <li>Black Market emojis replaced with a custom-drawn icon set: every gun, the Phantom Weave vest, the Med-Kit pack, GP, locks and badges</li>
-<li>Every item now shows stat bars (damage, accuracy, crit, sneak, guard, heal) with green/red comparisons against the gear you have equipped</li>
+<li>Every item now shows stat bars (damage, accuracy, crit, sneak, guard, heal) with a white tick marking your equipped gear and green/red +/− comparisons, plus effective HP for armor</li>
 <li>Buttons tell you exactly what is missing: how many more GP, or how much reputation you need</li>
 <li>Knife Parry now opens in a clean centered panel with a bigger, clearer PARRY button</li>
 </ul>
@@ -3910,7 +3925,7 @@ const MK_REVOLVER='<path d="M21.5 5h5v15h-5z" fill="url(#mkSteel)" stroke="#0b14
 '<path d="M20 30h8l2.2 13q.2 1.1-.9 1.1h-9.4q-1.1 0-.9-1.1z" fill="url(#mkDark)" stroke="#0b1418" stroke-width="1.1" stroke-linejoin="round"/><circle cx="24" cy="38" r="1.3" fill="#7dff9b"/>';
 
 const MKI={
-hollow:'<svg viewBox="0 0 48 48" aria-hidden="true">'+
+hollow:'<svg viewBox="3 8.5 40 40" aria-hidden="true">'+
 '<path d="M5 13h32l4 3.5V22H5z" fill="url(#mkSteel)" stroke="#0b1418" stroke-width="1.2" stroke-linejoin="round"/>'+
 '<path d="M9 14.5v6M12 14.5v6M15 14.5v6" stroke="#0b1418" stroke-opacity=".45" stroke-width="1.1"/>'+
 '<rect x="25" y="15" width="8" height="2.6" rx="1" fill="#0b1418" fill-opacity=".55"/>'+
@@ -3922,7 +3937,7 @@ hollow:'<svg viewBox="0 0 48 48" aria-hidden="true">'+
 '<rect x="33" y="39.500" width="8" height="4.500" fill="url(#mkGold)" stroke="#0b1418" stroke-width="1"/>'+
 '<ellipse cx="37" cy="32" rx="1.800" ry="2.400" fill="#1a0d05"/></svg>',
 
-viper:'<svg viewBox="0 0 48 48" aria-hidden="true">'+
+viper:'<svg viewBox="2 4.9 45.3 45.3" aria-hidden="true">'+
 '<path d="M4 15h22v8H4z" fill="url(#mkSteel)" stroke="#0b1418" stroke-width="1.2" stroke-linejoin="round"/>'+
 '<path d="M8 16.500v5M11 16.500v5M14 16.500v5" stroke="#0b1418" stroke-opacity=".45" stroke-width="1.1"/>'+
 '<rect x="26" y="13" width="16" height="12" rx="3.500" fill="url(#mkDark)" stroke="#0b1418" stroke-width="1.2"/>'+
@@ -3934,10 +3949,10 @@ viper:'<svg viewBox="0 0 48 48" aria-hidden="true">'+
 '<path d="M16 27v1.500q0 2.400 2.800 2.400H23q2 0 2-2v-5" fill="none" stroke="#9fb0ba" stroke-width="1.600" stroke-linecap="round"/>'+
 '<path d="M20 24v4" stroke="#cfd8dc" stroke-width="1.600" stroke-linecap="round"/></svg>',
 
-bulldogs:'<svg viewBox="0 0 48 48" aria-hidden="true"><g transform="rotate(-27 24 44)">'+MK_REVOLVER+'</g><g transform="rotate(27 24 44)">'+MK_REVOLVER+'</g>'+
+bulldogs:'<svg viewBox="1.5 1 45 45" aria-hidden="true"><g transform="rotate(-27 24 44)">'+MK_REVOLVER+'</g><g transform="rotate(27 24 44)">'+MK_REVOLVER+'</g>'+
 '<path d="M24 2.500l1.500 3.200 3.400.4-2.500 2.300.7 3.400-3.100-1.700-3.100 1.700.7-3.400-2.500-2.300 3.400-.4z" fill="url(#mkGold)" stroke="#6b4a08" stroke-width=".7" stroke-linejoin="round"/></svg>',
 
-judgment:'<svg viewBox="0 0 48 48" aria-hidden="true">'+'<g transform="translate(-3.500 3) scale(.9)">'+
+judgment:'<svg viewBox="-3.2 1.7 47.7 47.7" aria-hidden="true">'+'<g transform="translate(-3.500 3) scale(.9)">'+
 '<circle cx="42" cy="17" r="9" fill="url(#mkGlow)"/>'+
 '<path d="M44.500 17h3M43 11.500l3-2.500M43 22.500l3 2.500" stroke="#ff9a5c" stroke-width="1.400" stroke-linecap="round"/>'+
 '<rect x="14" y="11" width="26" height="10" rx="1.800" fill="url(#mkSteel)" stroke="#0b1418" stroke-width="1.200"/>'+
@@ -3951,14 +3966,14 @@ judgment:'<svg viewBox="0 0 48 48" aria-hidden="true">'+'<g transform="translate
 '<circle cx="12" cy="30" r="1.400" fill="url(#mkGold)"/><circle cx="11" cy="36" r="1.400" fill="url(#mkGold)"/>'+
 '<path d="M18.500 24v2.500q0 3.500 3.500 3.500h5" fill="none" stroke="#9fb0ba" stroke-width="1.600" stroke-linecap="round"/></g></svg>',
 
-phantom:'<svg viewBox="0 0 48 48" aria-hidden="true">'+
+phantom:'<svg viewBox="1.5 3 45 45" aria-hidden="true">'+
 '<path d="M15 5q4 7 9 7t9-7l9 6-4.500 9-4.500-2.500V41q0 2-2 2H17q-2 0-2-2V17.500L10.500 20 6 11z" fill="url(#mkVestG)"/>'+
 '<g clip-path="url(#mkVestClip)"><path d="'+mkWeave()+'" stroke="#7dff9b" stroke-opacity=".28" stroke-width="1" fill="none"/>'+
 '<path d="M24 12v32" stroke="#7dff9b" stroke-opacity=".7" stroke-width="1.200"/><path d="M17 22h14M17 29h14" stroke="#7dff9b" stroke-opacity=".5" stroke-width="1.200"/></g>'+
 '<path d="M15 5q4 7 9 7t9-7l9 6-4.500 9-4.500-2.500V41q0 2-2 2H17q-2 0-2-2V17.500L10.500 20 6 11z" fill="none" stroke="#7dff9b" stroke-width="1.600" stroke-linejoin="round"/>'+
 '<path d="M17 46q2-3 4 0t4 0 4 0 3.500 0" fill="none" stroke="#7dff9b" stroke-opacity=".55" stroke-width="1.300" stroke-linecap="round"/></svg>',
 
-medpack:'<svg viewBox="0 0 48 48" aria-hidden="true">'+
+medpack:'<svg viewBox="4.5 3 41 41" aria-hidden="true">'+
 '<rect x="17" y="5" width="26" height="22" rx="4" fill="#0f3a22" stroke="#2c7a43" stroke-width="1.200"/>'+
 '<rect x="12.500" y="10.500" width="26" height="22" rx="4" fill="#145c33" stroke="#3fbf6a" stroke-width="1.200"/>'+
 '<path d="M17 18v-3.500q0-1.500 1.500-1.500h9q1.500 0 1.500 1.500V18" fill="none" stroke="#cfd8dc" stroke-width="1.600" stroke-linecap="round"/>'+
@@ -3978,6 +3993,7 @@ crit:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l2 4.600 5 .5-3.8
 sneak:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8q7-8 14 0-7 8-14 0z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.300" fill="currentColor"/></svg>',
 guard:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1l6 2v5q0 4.500-6 7-6-2.500-6-7V3z" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linejoin="round"/><path d="M8 4.500v7" stroke="currentColor" stroke-width="1.300"/></svg>',
 heal:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 1.500h4V6h4.500v4H10v4.500H6V10H1.500V6H6z" fill="currentColor"/></svg>',
+hp:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14.5S1.500 10.500 1.500 6a3.300 3.300 0 0 1 6.500-.8A3.300 3.300 0 0 1 14.500 6c0 4.500-6.500 8.500-6.500 8.500z" fill="currentColor"/></svg>',
 stock:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.500 5L8 2l6.500 3v6L8 14l-6.500-3z" fill="none" stroke="currentColor" stroke-width="1.400" stroke-linejoin="round"/><path d="M1.500 5L8 8l6.500-3M8 8v6" fill="none" stroke="currentColor" stroke-width="1.300" stroke-linejoin="round"/></svg>'
 };
 
@@ -3994,12 +4010,14 @@ document.body.appendChild(d);
 }
 }
 
-/* one stat row: icon, label, bar, value, optional delta vs what you own */
-function mkStat(kind,label,valTxt,pct,delta,deltaTxt){
+/* one stat row: icon | label | bar (+tick for what you own) | value | delta */
+function mkStat(kind,label,valTxt,pct,delta,deltaTxt,tickPct){
 const dcls=delta>0?"up":(delta<0?"down":"");
+const w=Math.max(4,Math.min(100,Math.round(pct)));
+const tick=(typeof tickPct==="number")?'<u style="left:'+Math.max(0,Math.min(100,Math.round(tickPct)))+'%"></u>':'';
 return '<div class="mk-stat"><span class="mk-si mk-si-'+kind+'">'+MKI[kind]+'</span><span class="mk-sl">'+label+'</span>'+
-'<span class="mk-bar"><i style="width:'+Math.max(4,Math.min(100,Math.round(pct)))+'%"></i></span>'+
-'<span class="mk-val"><b>'+valTxt+'</b>'+(dcls?'<em class="'+dcls+'">'+deltaTxt+'</em>':'')+'</span></div>';
+'<span class="mk-bar"><i style="width:'+w+'%"></i>'+tick+'</span>'+
+'<b class="mk-v">'+valTxt+'</b><em class="mk-d '+dcls+'">'+(dcls?deltaTxt:'')+'</em></div>';
 }
 function mkSign(n,suffix,dec){
 const v=dec?Math.abs(n).toFixed(dec):Math.round(Math.abs(n));
@@ -4017,6 +4035,8 @@ if(!el||el.hidden)return;
 mkEnsureDefs();
 
 let h='<div class="mk-head"><div><h3><span class="mk-title-ic">'+MKI.shades+'</span>BLACK MARKET</h3><div class="mk-sub">“Everything has a price. Nobody asks where it came from.” — THE FIXER</div></div><div class="gp-chip"><span class="mk-gp">'+MKI.gp+'</span><b>'+gearPoints+'</b> GP</div></div>';
+
+h+='<div class="mk-legend"><span><u></u> Your gear</span><span><em class="up">+</em> Better</span><span><em class="down">−</em> Worse</span></div>';
 
 h+='<div class="arm-sec">FIREARMS</div><div class="arm-grid">';
 
@@ -4040,10 +4060,10 @@ else btn=mkBtn("gun:"+id,"gp","BUY · "+g.cost+" GP",false);
 const avg=(g.min+g.max)/2;
 const cmp=!equipped;
 const stats='<div class="mk-stats">'+
-mkStat("dmg","DMG",g.min+"–"+g.max,avg/60*100,cmp?avg-curDmg:0,mkSign(avg-curDmg,"",0))+
-mkStat("acc","ACC",Math.round(g.acc*100)+"%",g.acc*100,cmp?(g.acc-cur.acc)*100:0,mkSign((g.acc-cur.acc)*100,"%",0))+
-mkStat("crit","CRIT",Math.round(g.crit*100)+"%",g.crit/.35*100,cmp?(g.crit-cur.crit)*100:0,mkSign((g.crit-cur.crit)*100,"%",0))+
-mkStat("sneak","SNEAK","×"+g.sneak,g.sneak/2.6*100,cmp?g.sneak-cur.sneak:0,mkSign(g.sneak-cur.sneak,"",1))+
+mkStat("dmg","DMG",g.min+"–"+g.max,avg/60*100,cmp?avg-curDmg:0,mkSign(avg-curDmg,"",0),cmp?curDmg/60*100:undefined)+
+mkStat("acc","ACC",Math.round(g.acc*100)+"%",g.acc*100,cmp?(g.acc-cur.acc)*100:0,mkSign((g.acc-cur.acc)*100,"%",0),cmp?cur.acc*100:undefined)+
+mkStat("crit","CRIT",Math.round(g.crit*100)+"%",g.crit/.35*100,cmp?(g.crit-cur.crit)*100:0,mkSign((g.crit-cur.crit)*100,"%",0),cmp?cur.crit/.35*100:undefined)+
+mkStat("sneak","SNEAK","×"+g.sneak,g.sneak/2.6*100,cmp?g.sneak-cur.sneak:0,mkSign(g.sneak-cur.sneak,"",1),cmp?cur.sneak/2.6*100:undefined)+
 '</div>';
 
 h+=armCard({icon:'<span class="mk-ic">'+MKI[MK_GUN_ICON[id]||"hollow"]+'</span>',name:g.name,tag:(owned?"OWNED · ":"")+(MK_GUN_ROLE[id]||"FIREARM"),locked:locked,desc:g.desc,stats:stats,btn:btn});
@@ -4060,13 +4080,22 @@ else if(reputation<ph.rep)pbtn=mkBtn("","lock","NEEDS "+ph.rep+" REP ("+reputati
 else if(gearPoints<ph.cost)pbtn=mkBtn("","gp","NEED "+(ph.cost-gearPoints)+" MORE GP",true);
 else pbtn=mkBtn("armor:4","gp","BUY · "+ph.cost+" GP",false);
 
-const astats='<div class="mk-stats">'+mkStat("guard","GUARD","−"+Math.round(ph.reduce*100)+"%",ph.reduce/.3*100,armor>=4?0:(ph.reduce-curRed)*100,mkSign((ph.reduce-curRed)*100,"%",0))+'</div>';
+const hpNow=(typeof playerMaxHPValue==="function"&&isFinite(playerMaxHPValue()))?playerMaxHPValue():100;
+const ehpNew=Math.round(hpNow/(1-ph.reduce));
+const ehpCur=Math.round(hpNow/(1-curRed));
+const owns=armor>=4;
+const astats='<div class="mk-stats">'+
+mkStat("guard","GUARD","−"+Math.round(ph.reduce*100)+"%",ph.reduce/.3*100,owns?0:(ph.reduce-curRed)*100,mkSign((ph.reduce-curRed)*100,"%",0),owns?undefined:curRed/.3*100)+
+mkStat("hp","EHP",ehpNew+" HP",ehpNew/200*100,owns?0:ehpNew-ehpCur,mkSign(ehpNew-ehpCur,"",0),owns?undefined:ehpCur/200*100)+
+mkStat("dmg","TAKEN",Math.round((1-ph.reduce)*100)+"/100",(1-ph.reduce)*100,0,"")+
+'</div>';
 
 h+=armCard({icon:'<span class="mk-ic">'+MKI.phantom+'</span>',name:ph.name,tag:"BODY ARMOR",locked:armor<4&&reputation<ph.rep,desc:ph.desc,stats:astats,btn:pbtn});
 
 const mstats='<div class="mk-stats">'+
-mkStat("heal","HEAL","45 HP",45)+
-mkStat("stock","STOCK",medkits+" KITS",Math.min(100,medkits*10))+
+mkStat("heal","HEAL","45 HP",45,0,"")+
+mkStat("stock","STOCK",medkits+" KITS",Math.min(100,medkits*10),0,"")+
+mkStat("hp","POOL",((medkits+3)*45)+" HP",Math.min(100,(medkits+3)*45/5),0,"")+
 '</div>';
 
 const mbtn=gearPoints<50?mkBtn("","gp","NEED "+(50-gearPoints)+" MORE GP",true):mkBtn("medpack","gp","BUY · 50 GP",false);
