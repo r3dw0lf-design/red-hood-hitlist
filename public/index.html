@@ -2344,6 +2344,11 @@ No client will hire you now.
 </style>
 <style>
 #dragPad{display:none}
+/* mobile mode: drop the effects that make mid-range phones stutter */
+body.mobile-mode #rainCanvas,body.mobile-mode #fogLayer,body.mobile-mode #emberCanvas,body.mobile-mode #lightningFlash,body.mobile-mode .cs-fog,body.mobile-mode .cs-scan{display:none!important}
+body.mobile-mode *,body.mobile-mode *::before,body.mobile-mode *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;animation-iteration-count:1!important}
+body.mobile-mode .dlg-portrait.photo{filter:none!important}
+body.mobile-mode::before{display:none}
 body.mobile-mode #battleCanvas{width:min(100%,360px);height:auto;touch-action:none}
 body.mobile-mode #battleBoxWrap>div{width:100%}
 body.mobile-mode #dragPad{display:flex;align-items:center;justify-content:center;width:min(100%,360px);height:110px;border:2px dashed #ff2d55;border-radius:12px;color:#ff9090;font:600 14px Poppins,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -2993,7 +2998,8 @@ const SPEAKERS={
 "PENGUIN":{color:"#8fb4d8",icon:"P",kind:"photo",side:"r",src:"char-penguin.v1.webp",w:465,h:460},
 "JOKER":{color:"#8be04e",icon:"J",kind:"photo",side:"r",src:"char-joker.v1.webp",w:534,h:460},
 "NIGHTWING":{color:"#3aa8ff",icon:"N",kind:"photo",side:"r",src:"char-wing.v1.webp",w:274,h:310},
-"BATMAN":{color:"#ffd54f",icon:"B",kind:"photo",side:"r",src:"char-batman.v1.webp",w:510,h:425}
+"BATMAN":{color:"#ffd54f",icon:"B",kind:"photo",side:"r",src:"char-batman.v1.webp",w:510,h:425},
+"TWO-FACE":{color:"#c77dff",icon:"2",kind:"photo",side:"r",src:"char-twoface.v1.webp",w:198,h:472}
 };
 const SPEAKER_FALLBACK_COLORS=["#ff8a65","#81c784","#64b5f6","#f06292","#ffd54f"];
 
@@ -3212,7 +3218,7 @@ let stormTimer=null;
 const touch=window.matchMedia&&window.matchMedia("(hover:none)").matches;
 
 /* rain */
-if(rainCv&&!(settings.reducedMotion||window.HL_EPI)){
+if(rainCv&&!(settings.reducedMotion||window.HL_EPI||isMobileMode())){
 const cx=rainCv.getContext("2d");
 function size(){rainCv.width=overlay.clientWidth;rainCv.height=overlay.clientHeight;}
 size();
@@ -5230,6 +5236,8 @@ document.getElementById("btnUltimate").disabled=true;
 
 }
 
+let twoFaceBriefed=false;
+
 function openFight(contractId){
 
 if(clientsLost)return;
@@ -5248,6 +5256,14 @@ openFightAfterCutscene(contractId);
 if(isBoss){
 
 playCutscene(bossCutsceneLines(contract),proceed);
+
+}else if(contract.client==="Two-Face"&&!twoFaceBriefed){
+
+twoFaceBriefed=true;
+playCutscene([
+{speaker:"TWO-FACE",text:"Heads, you get paid. Tails, you get paid... and we talk about what you owe us."},
+{speaker:"TWO-FACE",text:"The coin says you're our man tonight. Don't make us flip it again."}
+],proceed);
 
 }else{
 
@@ -6208,9 +6224,13 @@ if(!fight)return;
 
 const W=260;
 const H=180;
-battleCanvas.width=W*3;
-battleCanvas.height=H*3;
-ctx.setTransform(3,0,0,3,0,0);
+const RES=isMobileMode()?2:3;
+battleCanvas.width=W*RES;
+battleCanvas.height=H*RES;
+ctx.setTransform(RES,0,0,RES,0,0);
+/* glow is the costliest thing to draw on a phone, so mobile mode turns it off */
+if(isMobileMode())Object.defineProperty(ctx,"shadowBlur",{configurable:true,get:()=>0,set(){}});
+else delete ctx.shadowBlur;
 
 const state={
 
@@ -6622,7 +6642,7 @@ function rainLoop(){
 
 requestAnimationFrame(rainLoop);
 
-if(!rainCtx||settings.rainOff||(settings.reducedMotion||window.HL_EPI))return;
+if(!rainCtx||isMobileMode()||settings.rainOff||(settings.reducedMotion||window.HL_EPI))return;
 
 rainCtx.clearRect(0,0,rainCanvas.width,rainCanvas.height);
 
@@ -6687,7 +6707,7 @@ const delay=14000+Math.random()*26000;
 
 setTimeout(()=>{
 
-if(!settings.rainOff&&!(settings.reducedMotion||window.HL_EPI)&&flashEl){
+if(!isMobileMode()&&!settings.rainOff&&!(settings.reducedMotion||window.HL_EPI)&&flashEl){
 
 flashEl.classList.remove("flash");
 void flashEl.offsetWidth;
