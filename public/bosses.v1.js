@@ -236,20 +236,26 @@ window.HLBossData={A,STORY,KINGS,SP};
 /* ================= BOSS STAGE ================= */
 const css=document.createElement("style");
 css.textContent=
-"#bossStage{display:none;position:relative;height:230px;margin:0 0 10px;border:1px solid var(--bc);border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 50% 108%,color-mix(in srgb,var(--bc) 55%,transparent),transparent 62%),linear-gradient(#07070c,#14121c);transition:height .25s}"+
-"#bossStage.on{display:block}#bossStage.fighting{height:120px}#bossStage.on~.hp-row .hp-name{min-width:96px}"+
-"#bossArt{position:absolute;inset:6px 0 0;display:flex;justify-content:center;align-items:flex-end}"+
+/* boss panel: name, art and ability each get their own row, so nothing can overlap */
+"#bossStage{display:none;grid-template-rows:auto minmax(0,1fr) 30px;height:250px;margin:0 0 12px;border:1px solid var(--bc);border-radius:10px;overflow:hidden;background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--bc) 50%,transparent),transparent 62%),linear-gradient(#07070c,#14121c);transition:height .25s}"+
+"#bossStage.on{display:grid}#bossStage.fighting{height:170px}"+
+"#bossInfo{grid-row:1;padding:8px 8px 4px;text-align:center;font:600 12px/1.35 system-ui,sans-serif;color:#d8d4e4;overflow-wrap:break-word}"+
+"#bossInfo b{display:block;font-size:15px;color:var(--bc)}"+
+"#bossArt{grid-row:2;min-height:0;display:flex;justify-content:center;align-items:flex-end;overflow:hidden}"+
+"#bossAbility{grid-row:3;align-self:center;justify-self:center;max-width:calc(100% - 16px);padding:3px 10px;border-radius:5px;background:#000c;border:1px solid var(--bc);color:#fff;font:700 13px system-ui,sans-serif;opacity:0;transition:opacity .2s}#bossAbility.show{opacity:1}"+
+/* health rows: name and HP number on one line, full-width bar underneath */
+".battle-window .hp-row{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'name num' 'bar bar';align-items:end;column-gap:8px;row-gap:5px}"+
+".battle-window .hp-row .hp-name{grid-area:name;width:auto;min-width:0;line-height:1.5;text-align:left;overflow-wrap:break-word}"+
+".battle-window .hp-row .hp-num{grid-area:num;width:auto;line-height:1.5;white-space:nowrap}"+
+".battle-window .hp-row .pixel-hpbar-bg{grid-area:bar;width:100%;height:16px}"+
 "#bossArt svg,#bossArt img{height:100%;width:auto;max-width:100%;object-fit:contain;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--bc) 70%,transparent));transform-origin:50% 100%;animation:bossIdle 3.2s ease-in-out infinite}"+
 "#bossArt.cast svg,#bossArt.cast img{animation:bossCast .5s ease-out}"+
 "#bossStage.hurt #bossArt{animation:bossHurt .35s}"+
-"#bossInfo{position:absolute;left:10px;top:8px;max-width:45%;font:600 12px/1.35 system-ui,sans-serif;color:#d8d4e4;text-shadow:0 1px 3px #000}"+
-"#bossInfo b{display:block;font-size:15px;color:var(--bc)}"+
-"#bossAbility{position:absolute;right:8px;bottom:8px;padding:4px 10px;border-radius:5px;background:#000c;border:1px solid var(--bc);color:#fff;font:700 13px system-ui,sans-serif;opacity:0;transition:opacity .2s}#bossAbility.show{opacity:1}"+
 "@keyframes bossIdle{50%{transform:scale(1.012,1.022)}}@keyframes bossCast{40%{transform:scale(1.09) translateY(-3px)}}@keyframes bossHurt{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}"+
 "body.reduced-motion #bossArt *,html.epi #bossArt *{animation:none!important}";
 document.head.appendChild(css);
 const stage=document.createElement("div");stage.id="bossStage";
-stage.innerHTML='<div id="bossArt"></div><div id="bossInfo"></div><div id="bossAbility" aria-live="polite"></div>';
+stage.innerHTML='<div id="bossInfo"></div><div id="bossArt"></div><div id="bossAbility" aria-live="polite"></div>';
 const title=document.getElementById("fightTitle");
 title.insertAdjacentElement("afterend",stage);
 const art=stage.querySelector("#bossArt"),info=stage.querySelector("#bossInfo"),ab=stage.querySelector("#bossAbility");
