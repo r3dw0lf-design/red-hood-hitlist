@@ -2318,31 +2318,65 @@ No client will hire you now.
 </div>
 
 <button type="button" id="fbJump" style="position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:900;padding:12px 18px;border-radius:999px;border:2px solid #fff;background:#d81b3c;color:#fff;font:600 14px Poppins,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.6);cursor:pointer">💬 Feedback</button>
-<div id="fbBox" style="max-width:420px;width:calc(100% - 32px);margin:24px auto;padding:18px;text-align:center;border:2px solid #ff3355;border-radius:14px;background:#1d0b10">
-<label for="fbNote" style="display:block;margin-bottom:10px;color:#fff;font:600 18px Poppins,sans-serif">💬 Send us feedback</label>
-<textarea id="fbNote" maxlength="500" rows="3" placeholder="Found a bug or have an idea?" style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid #6b2630;background:#160a0c;color:#fff;font:16px Poppins,sans-serif;resize:vertical"></textarea>
-<button type="button" id="fbSend" class="settings-btn" style="position:static;margin-top:8px">SEND</button>
-<div id="fbMsg" role="status" style="min-height:1.4em;margin-top:6px;font-size:13px;color:#ddd"></div>
-</div>
+<style>
+#fbBox,#fbPop{box-sizing:border-box;width:calc(100% - 32px);max-width:440px;padding:20px;border:2px solid #ff3355;border-radius:14px;background:#1d0b10;color:#fff;font:400 14px/1.5 Poppins,sans-serif;text-align:left}
+#fbBox{margin:24px auto}
+#fbPop{margin:auto;max-height:calc(100vh - 32px);overflow:auto}
+#fbPop::backdrop{background:rgba(0,0,0,.75)}
+.fb h2{margin:0 0 4px;font:600 19px Poppins,sans-serif;color:#fff}
+.fb .fb-sub{margin:0 0 14px;color:#d9b8bf}
+.fb .fb-l{display:block;margin:12px 0 6px;font-weight:600}
+.fb .fb-l span{font-weight:400;color:#c39aa3}
+.fb input,.fb textarea{box-sizing:border-box;width:100%;margin:0;padding:10px 12px;border-radius:8px;border:1px solid #6b2630;background:#12080a;color:#fff;font:16px Poppins,sans-serif}
+.fb textarea{resize:vertical;min-height:96px}
+.fb .fb-row{display:flex;flex-wrap:wrap;gap:8px}
+.fb .fb-row button{margin:0;min-width:44px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid #6b2630;background:#12080a;color:#fff;font:600 14px Poppins,sans-serif;cursor:pointer}
+.fb .fb-row button[aria-pressed="true"]{background:#d81b3c;border-color:#fff}
+.fb .fb-stars button{font-size:22px;padding:0;color:#7d5a61}
+.fb .fb-stars button.on{color:#ffd54f}
+.fb .fb-stars button[aria-pressed="true"]{background:#12080a;border-color:#ffd54f}
+.fb .fb-count{text-align:right;font-size:12px;color:#c39aa3}
+.fb .fb-row .fb-send{background:#d81b3c;border-color:#fff;flex:1}
+.fb :focus-visible{outline:2px solid #ffd54f;outline-offset:2px}
+.fb .fb-msg{min-height:1.5em;margin:8px 0 0}
+.fb .fb-fine{margin:4px 0 0;font-size:12px;color:#c39aa3}
+.fb .fb-fine a{color:#ff9a9a}
+</style>
+<div id="fbBox" class="fb"></div>
 <script>
 (function(){var $=function(i){return document.getElementById(i);};
-function wire(n,b,m){n.addEventListener("keydown",function(e){if(e.key!=="Escape"&&e.key!=="Tab")e.stopPropagation();});
-b.addEventListener("click",function(){var t=n.value.trim();if(!t){m.textContent="Write a note first.";return;}
-b.disabled=true;m.textContent="Sending…";
-fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({note:t})})
-.then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error);n.value="";m.textContent="Thanks, your note was sent.";});})
-.catch(function(){m.textContent="Couldn’t send. Check your connection and try again later.";})
-.then(function(){b.disabled=false;});});}
-wire($("fbNote"),$("fbSend"),$("fbMsg"));
+function build(root,p,title,sub,closable){
+root.innerHTML='<h2>'+title+'</h2><p class="fb-sub">'+sub+'</p>'
++'<label class="fb-l" for="'+p+'Name">Your name <span>(optional)</span></label><input id="'+p+'Name" type="text" maxlength="40" autocomplete="nickname">'
++'<div class="fb-l" id="'+p+'KindL">What is it about?</div><div class="fb-row fb-kind" role="group" aria-labelledby="'+p+'KindL"><button type="button" data-v="bug" aria-pressed="false">Bug</button><button type="button" data-v="idea" aria-pressed="false">Idea</button><button type="button" data-v="other" aria-pressed="false">Something else</button></div>'
++'<div class="fb-l" id="'+p+'RateL">Rate the game <span>(optional)</span></div><div class="fb-row fb-stars" role="group" aria-labelledby="'+p+'RateL">'+[1,2,3,4,5].map(function(i){return '<button type="button" data-v="'+i+'" aria-pressed="false" aria-label="'+i+' out of 5">★</button>';}).join('')+'</div>'
++'<label class="fb-l" for="'+p+'Note">Your feedback</label><textarea id="'+p+'Note" maxlength="500" rows="4" placeholder="What happened, or what would you like to see?"></textarea><div class="fb-count">0 / 500</div>'
++'<div class="fb-row"><button type="button" class="fb-send">Send feedback</button>'+(closable?'<button type="button" class="fb-close">Close</button>':'')+'</div>'
++'<p class="fb-msg" role="status"></p><p class="fb-fine">We never sell your information. <a href="privacy.html" target="_blank">Privacy policy</a></p>';
+var q=function(s){return root.querySelector(s);},name=$(p+'Name'),note=$(p+'Note'),send=q('.fb-send'),msg=q('.fb-msg'),kind='',rating=0;
+/* keep game hotkeys from firing while typing */
+root.addEventListener("keydown",function(e){if(e.key!=="Escape"&&e.key!=="Tab")e.stopPropagation();});
+function paint(){root.querySelectorAll(".fb-kind button").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.v===kind);});
+root.querySelectorAll(".fb-stars button").forEach(function(b){var v=+b.dataset.v;b.setAttribute("aria-pressed",v===rating);b.classList.toggle("on",v<=rating);});
+q('.fb-count').textContent=note.value.length+" / 500";}
+q('.fb-kind').addEventListener("click",function(e){var b=e.target.closest("button");if(b){kind=kind===b.dataset.v?"":b.dataset.v;paint();}});
+q('.fb-stars').addEventListener("click",function(e){var b=e.target.closest("button");if(b){rating=rating===+b.dataset.v?0:+b.dataset.v;paint();}});
+note.addEventListener("input",paint);
+send.addEventListener("click",function(){var t=note.value.trim();if(!t){msg.textContent="Write your feedback first.";note.focus();return;}
+send.disabled=true;msg.textContent="Sending…";
+fetch("/api/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({note:t,name:name.value.trim(),kind:kind,rating:rating||null})})
+.then(function(r){return r.json().catch(function(){return {};}).then(function(d){if(!r.ok){msg.textContent=d.error||"Couldn’t send. Try again later.";return;}
+note.value="";kind="";rating=0;paint();msg.textContent="Thanks, your feedback was sent.";});})
+.catch(function(){msg.textContent="Couldn’t send. Check your connection and try again.";})
+.then(function(){send.disabled=false;});});}
+build($("fbBox"),"fb","Send us feedback","Found a bug or have an idea? Tell us.",false);
 $("fbJump").addEventListener("click",function(){$("fbBox").scrollIntoView({block:"center"});$("fbNote").focus({preventScroll:true});});
 window.showFeedbackPopup=function(){
 if(document.documentElement.classList.contains("hl-locked")||$("fbPop"))return;
-var d=document.createElement("dialog");d.id="fbPop";
-d.style.cssText="margin:auto;width:calc(100% - 32px);max-width:420px;box-sizing:border-box;padding:20px;text-align:center;border:2px solid #ff3355;border-radius:14px;background:#1d0b10;color:#fff;font:15px/1.5 Poppins,sans-serif";
-d.innerHTML='<h2 style="margin-bottom:8px">Story complete!</h2><label for="fbPopNote">What did you think of it?</label><textarea id="fbPopNote" maxlength="500" rows="4" style="width:100%;margin-top:10px;padding:10px;border-radius:8px;background:#160a0c;color:#fff;font:16px Poppins,sans-serif"></textarea><button type="button" id="fbPopSend" class="settings-btn" style="position:static;margin:10px 6px 0;padding:12px 18px">SEND</button><button type="button" id="fbPopClose" class="settings-btn" style="position:static;margin:10px 6px 0;padding:12px 18px">CLOSE</button><div id="fbPopMsg" role="status" style="min-height:1.4em;margin-top:8px"></div>';
+var d=document.createElement("dialog");d.id="fbPop";d.className="fb";
 document.body.appendChild(d);
-wire($("fbPopNote"),$("fbPopSend"),$("fbPopMsg"));
-$("fbPopClose").onclick=function(){d.close();};
+build(d,"fbPop","Story complete!","What did you think of it?",true);
+d.querySelector(".fb-close").onclick=function(){d.close();};
 d.addEventListener("close",function(){d.remove();});
 d.showModal();};})();
 </script>

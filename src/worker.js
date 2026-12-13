@@ -187,7 +187,14 @@ function checkPassword(pw, username) {
 
 const flagTable = (env) => env.DB.prepare("CREATE TABLE IF NOT EXISTS name_flags (user_id INTEGER PRIMARY KEY, deadline INTEGER NOT NULL)").run();
 
-const feedbackTable = (env) => env.DB.prepare("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, note TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+// Older databases lack the newer columns, so add any that are missing.
+async function feedbackTable(env) {
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS feedback (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, username TEXT, note TEXT NOT NULL, created_at INTEGER NOT NULL, name TEXT, kind TEXT, rating INTEGER)").run();
+  for (const col of ["name TEXT", "kind TEXT", "rating INTEGER"]) {
+    try { await env.DB.prepare(`ALTER TABLE feedback ADD COLUMN ${col}`).run(); }
+    catch (e) { if (!/duplicate column/i.test(String(e.message))) throw e; }
+  }
+}
 
 async function removeUser(env, id) {
   await feedbackTable(env);
@@ -453,11 +460,14 @@ async function feedback(request, env, url) {
   if (error) return error;
   const note = typeof body.note === "string" ? body.note.trim() : "";
   if (!note || note.length > 500) return fail(400, "Write a note of 1 to 500 characters.");
+  const name = typeof body.name === "string" ? body.name.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 40) : "";
+  const kind = ["bug", "idea", "other"].includes(body.kind) ? body.kind : null;
+  const rating = Number.isInteger(body.rating) && body.rating >= 1 && body.rating <= 5 ? body.rating : null;
   await rateHit(env, key, 3600);
   const session = await getSession(env, request, url);
   await feedbackTable(env);
-  await env.DB.prepare("INSERT INTO feedback (user_id, username, note, created_at) VALUES (?, ?, ?, ?)")
-    .bind(session ? session.id : null, session ? session.username : null, note, now()).run();
+  await env.DB.prepare("INSERT INTO feedback (user_id, username, note, created_at, name, kind, rating) VALUES (?, ?, ?, ?, ?, ?, ?)")
+    .bind(session ? session.id : null, session ? session.username : null, note, now(), name || null, kind, rating).run();
   return json({ ok: true }, 201);
 }
 

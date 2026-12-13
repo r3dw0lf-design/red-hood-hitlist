@@ -104,7 +104,7 @@ npm run dev        # http://localhost:8788
 D1 → `hitlist-db` → Console:
 
 ```sql
-SELECT datetime(created_at,'unixepoch') AS sent, username, note FROM feedback ORDER BY id DESC LIMIT 50;
+SELECT datetime(created_at,'unixepoch') AS sent, username, name, kind, rating, note FROM feedback ORDER BY id DESC LIMIT 50;
 ```
 
 ## Managing players
