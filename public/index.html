@@ -2342,6 +2342,24 @@ No client will hire you now.
 .fb .fb-fine{margin:4px 0 0;font-size:12px;color:#c39aa3}
 .fb .fb-fine a{color:#ff9a9a}
 </style>
+<style>
+#dragPad{display:none}
+body.mobile-mode #battleCanvas{width:min(100%,360px);height:auto;touch-action:none}
+body.mobile-mode #battleBoxWrap>div{width:100%}
+body.mobile-mode #dragPad{display:flex;align-items:center;justify-content:center;width:min(100%,360px);height:110px;border:2px dashed #ff2d55;border-radius:12px;color:#ff9090;font:600 14px Poppins,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+body.mobile-mode #dpad{display:block;width:min(100%,360px)}
+body.mobile-mode #dpad>*:not(#shieldBtn){display:none}
+body.mobile-mode #shieldBtn{width:100%;min-height:56px;font-size:18px}
+body.mobile-mode #shieldBtn::after{content:" SHIELD"}
+body.mobile-mode .parry-btn,body.mobile-mode #mgActionBtn,body.mobile-mode #lockpickHitBtn{min-height:64px;min-width:200px;font-size:16px;touch-action:manipulation}
+body.mobile-mode .mg-dpad button,body.mobile-mode .mg-wire,body.mobile-mode .mg-hack-node{min-height:56px;touch-action:manipulation}
+body.mobile-mode #fbJump{display:none}
+#mobileAsk{margin:auto;box-sizing:border-box;width:calc(100% - 32px);max-width:380px;padding:22px;border:2px solid #ff3355;border-radius:14px;background:#1d0b10;color:#fff;font:14px/1.6 Poppins,sans-serif;text-align:center}
+#mobileAsk::backdrop{background:rgba(0,0,0,.8)}
+#mobileAsk h2{margin:0 0 8px;font:600 19px Poppins,sans-serif}
+#mobileAsk button{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:8px;border:1px solid #6b2630;background:#12080a;color:#fff;font:600 15px Poppins,sans-serif;cursor:pointer}
+#mobileAsk button[data-on="1"]{background:#d81b3c;border-color:#fff}
+</style>
 <div id="fbBox" class="fb"></div>
 <script>
 (function(){var $=function(i){return document.getElementById(i);};
@@ -2447,6 +2465,8 @@ Unofficial fan project. Not affiliated with or endorsed by DC or Warner Bros. Di
 <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
 
 <canvas id="battleCanvas" width="260" height="180"></canvas>
+
+<div id="dragPad">Drag here to move</div>
 
 <div class="dpad" id="dpad">
 <div></div>
@@ -5853,7 +5873,7 @@ return;
 
 }
 
-setMessage("* The target retaliates! Dodge with WASD or Arrow Keys!");
+setMessage(isMobileMode()?"* The target retaliates! Drag to dodge!":"* The target retaliates! Dodge with WASD or Arrow Keys!");
 
 setTimeout(()=>{
 
@@ -5873,10 +5893,10 @@ if(!fight)return;
 fight.phase="parry";
 
 const tierData=CONTRACT_TIERS[fight.tier||"NORMAL"];
-const zoneWidth=Math.min(70,Math.round(tierData.parryZoneWidth*1.8));
+const zoneWidth=Math.min(70,Math.round(tierData.parryZoneWidth*1.8*(isMobileMode()?1.25:1)));
 const zoneStart=8+Math.random()*(84-zoneWidth);
-const speed=0.9*(1+(tierData.parrySpeed-1)*.5);
-const parryWindowMs=4500;
+const speed=0.9*(1+(tierData.parrySpeed-1)*.5)*(isMobileMode()?.75:1);
+const parryWindowMs=isMobileMode()?6000:4500;
 const openedAt=performance.now();
 const canHit=()=>performance.now()-openedAt>350;
 const isHit=()=>pos>=zoneStart-4&&pos<=zoneStart+zoneWidth+4;
@@ -6140,6 +6160,19 @@ btn.addEventListener("mouseleave",release);
 
 });
 
+/* drag anywhere on the box or pad: the heart follows the finger's movement, so the finger never has to cover it */
+let dragX=0,dragY=0,dragLast=null;
+[document.getElementById("battleCanvas"),document.getElementById("dragPad")].forEach(el=>{
+el.addEventListener("pointerdown",e=>{if(!isMobileMode())return;e.preventDefault();el.setPointerCapture(e.pointerId);dragLast={id:e.pointerId,x:e.clientX,y:e.clientY};});
+el.addEventListener("pointermove",e=>{
+if(!dragLast||dragLast.id!==e.pointerId)return;
+const k=260/document.getElementById("battleCanvas").clientWidth*1.3;
+dragX+=(e.clientX-dragLast.x)*k;dragY+=(e.clientY-dragLast.y)*k;
+dragLast.x=e.clientX;dragLast.y=e.clientY;
+});
+["pointerup","pointercancel"].forEach(t=>el.addEventListener(t,e=>{if(dragLast&&dragLast.id===e.pointerId)dragLast=null;}));
+});
+
 let shieldReadyAt=0;
 function useShield(){
 const now=performance.now();
@@ -6196,12 +6229,15 @@ rafId:null
 };
 
 fight.dodgeState=state;
+dragX=dragY=0;dragLast=null;
 shieldReadyAt=0;
 document.getElementById("shieldBtn").style.opacity="";
 
 hideAllActionMenus();
 battleBoxWrap.classList.add("active");
 fightHint.style.display="block";
+fightHint.textContent=isMobileMode()?"Drag on the box or the pad to move. Tap SHIELD to block.":"Use WASD or Arrow Keys to dodge — press SPACE or 🛡 to shield (Shift to focus-dodge)";
+if(isMobileMode())battleBoxWrap.scrollIntoView({block:"center"});
 
 function nextEdge(){
 
@@ -6376,7 +6412,7 @@ return;
 
 }
 
-const dt=Math.min(50,now-state.lastTime);
+const dt=Math.min(50,now-state.lastTime)*(isMobileMode()?.8:1);
 
 state.lastTime=now;
 state.elapsed+=dt;
@@ -6414,6 +6450,8 @@ state.hy+=dy*speedPerMs*dt*4;
 }
 
 const half=(state.heartScale*7)/2;
+
+state.hx+=dragX;state.hy+=dragY;dragX=dragY=0;
 
 state.hx=Math.max(half,Math.min(W-half,state.hx));
 state.hy=Math.max(half,Math.min(H-half,state.hy));
@@ -6688,7 +6726,7 @@ pin:1,
 totalPins:3,
 pos:0,
 dir:1,
-speed:1.6,
+speed:isMobileMode()?1.05:1.6,
 slowFactor:1,
 zoneStart:60,
 zoneWidth:22,
@@ -6700,7 +6738,7 @@ onComplete:onComplete
 lockpickOverlay.classList.add("open");
 
 layoutLockpickZone();
-lockpickStatus.textContent="Pin 1 of 3 — hold SPACE to slow, release to pick";
+lockpickStatus.textContent=isMobileMode()?"Pin 1 of 3 — tap when the needle is in the zone":"Pin 1 of 3 — hold SPACE to slow, release to pick";
 
 lockpickTick();
 
@@ -6709,7 +6747,7 @@ lockpickTick();
 function layoutLockpickZone(){
 
 lockpickState.zoneStart=15+Math.random()*60;
-lockpickState.zoneWidth=Math.max(10,22-lockpickState.pin*3);
+lockpickState.zoneWidth=Math.max(10,22-lockpickState.pin*3)+(isMobileMode()?6:0);
 
 lockpickZone.style.left=lockpickState.zoneStart+"%";
 lockpickZone.style.width=lockpickState.zoneWidth+"%";
@@ -6720,7 +6758,9 @@ function lockpickTick(){
 
 if(!lockpickState)return;
 
-lockpickState.pos+=lockpickState.dir*lockpickState.speed*lockpickState.slowFactor;
+const t=performance.now(),step=Math.min(50,t-(lockpickState.last||t))/16.7;
+lockpickState.last=t;
+lockpickState.pos+=lockpickState.dir*lockpickState.speed*lockpickState.slowFactor*step;
 
 if(lockpickState.pos>=100){lockpickState.pos=100;lockpickState.dir=-1;}
 if(lockpickState.pos<=0){lockpickState.pos=0;lockpickState.dir=1;}
@@ -6769,7 +6809,7 @@ return;
 
 }
 
-lockpickStatus.textContent="Pin "+lockpickState.pin+" of "+lockpickState.totalPins+" — hold SPACE to slow, release to pick";
+lockpickStatus.textContent="Pin "+lockpickState.pin+" of "+lockpickState.totalPins+(isMobileMode()?" — tap when the needle is in the zone":" — hold SPACE to slow, release to pick");
 lockpickState.pos=0;
 lockpickState.dir=1;
 lockpickState.speed+=.3;
@@ -6866,7 +6906,7 @@ qdText.textContent="DRAW!";
 qdText.classList.add("go");
 sfxAlert();
 
-timeoutId=setTimeout(()=>finish(false),700);
+timeoutId=setTimeout(()=>finish(false),isMobileMode()?1100:700);
 
 },1200+Math.random()*2200);
 
@@ -7061,7 +7101,7 @@ mgBody.innerHTML=
 '<div class="mg-wires">'+colors.map(c=>'<button class="mg-wire '+c+'" data-color="'+c+'">'+c.toUpperCase()+' WIRE</button>').join("")+'</div>';
 
 let resolved=false;
-const duration=5000;
+const duration=isMobileMode()?7000:5000;
 const start=performance.now();
 let rafId=null;
 
@@ -7140,8 +7180,8 @@ mgBody.innerHTML='<div class="mg-meter"><div class="mg-meter-fill" id="mgChaseFi
 let progress=0;
 let resolved=false;
 
-const needed=14;
-const duration=4000;
+const needed=isMobileMode()?10:14;
+const duration=isMobileMode()?4500:4000;
 const start=performance.now();
 let rafId=null;
 
@@ -7204,11 +7244,11 @@ document.removeEventListener("keydown",onChaseKeyDown);
 
 function startSniperMission(onComplete){
 
-openMgShell("🎯 SNIPER MISSION","One shot. Hold SPACE to steady your aim, release over the mark to fire.","FIRE");
+openMgShell("🎯 SNIPER MISSION",isMobileMode()?"One shot. Tap FIRE when the needle is over the mark.":"One shot. Hold SPACE to steady your aim, release over the mark to fire.","FIRE");
 mgBody.innerHTML='<div class="lockpick-track"><div class="lockpick-zone" id="mgSniperZone"></div><div class="lockpick-needle" id="mgSniperNeedle"></div></div>';
 
 const zoneStart=35+Math.random()*20;
-const zoneWidth=10;
+const zoneWidth=isMobileMode()?18:10;
 
 document.getElementById("mgSniperZone").style.left=zoneStart+"%";
 document.getElementById("mgSniperZone").style.width=zoneWidth+"%";
@@ -7216,11 +7256,14 @@ document.getElementById("mgSniperZone").style.width=zoneWidth+"%";
 const needleEl=document.getElementById("mgSniperNeedle");
 
 let pos=0,dir=1,resolved=false,rafId=null,slowFactor=1;
-const speed=2.2;
+const speed=isMobileMode()?1.3:2.2;
+let last=performance.now();
 
 function tick(){
 
-pos+=dir*speed*slowFactor;
+const t=performance.now();
+pos+=dir*speed*slowFactor*Math.min(50,t-last)/16.7;
+last=t;
 
 if(pos>=100){pos=100;dir=-1;}
 if(pos<=0){pos=0;dir=1;}
@@ -7310,7 +7353,7 @@ mgBody.innerHTML=
 
 let resolved=false;
 let nextNeeded=1;
-const duration=6500;
+const duration=isMobileMode()?9500:6500;
 const start=performance.now();
 let rafId=null;
 
@@ -7451,6 +7494,33 @@ openFight(contractId);
 
 }
 
+/* ================= MOBILE MODE ================= */
+
+/* The choice belongs to the device, not the account, so a phone never switches a laptop. */
+const MOBILE_KEY="hl_mobile_mode";
+function mobilePref(){try{return localStorage.getItem(MOBILE_KEY);}catch(e){return null;}}
+function setMobilePref(on){try{localStorage.setItem(MOBILE_KEY,on?"1":"0");}catch(e){}}
+function isMobileMode(){return document.body.classList.contains("mobile-mode");}
+function looksMobile(){return !!window.matchMedia&&matchMedia("(pointer:coarse)").matches&&Math.min(screen.width,screen.height)<=1024;}
+
+function applyMobile(){
+settings.mobileMode=mobilePref()==="1";
+document.body.classList.toggle("mobile-mode",settings.mobileMode);
+}
+
+function askMobileMode(){
+if(mobilePref()!==null||!looksMobile())return;
+if(document.getElementById("loadingScreen")||document.querySelector("dialog[open]")){setTimeout(askMobileMode,300);return;}
+const d=document.createElement("dialog");
+d.id="mobileAsk";
+d.innerHTML='<h2>Playing on a phone or tablet?</h2><p>Mobile mode gives you bigger buttons, drag-to-dodge and slightly easier mini-games. You can change this later in Settings.</p><button type="button" data-on="1">Use mobile mode</button><button type="button" data-on="0">No thanks</button>';
+function choose(on){setMobilePref(on);applyMobile();saveGame();d.close();d.remove();}
+d.addEventListener("click",e=>{const b=e.target.closest("button");if(b)choose(b.dataset.on==="1");});
+d.addEventListener("cancel",e=>{e.preventDefault();choose(false);});
+document.body.appendChild(d);
+d.showModal();
+}
+
 /* ================= SETTINGS ================= */
 
 const settingsBtn=document.getElementById("settingsBtn");
@@ -7510,6 +7580,7 @@ settingsOverlay.classList.add("open");
 mobileToggle.addEventListener("change",()=>{
 
 settings.mobileMode=mobileToggle.checked;
+setMobilePref(settings.mobileMode);
 document.body.classList.toggle("mobile-mode",settings.mobileMode);
 saveGame();
 
@@ -7589,7 +7660,7 @@ saveGame();
 if(window.HLAuth&&window.HLAuth.flush)window.HLAuth.flush();
 
 document.body.classList.toggle("reduced-motion",settings.reducedMotion);
-document.body.classList.toggle("mobile-mode",settings.mobileMode);
+applyMobile();
 document.body.classList.toggle("rain-off",settings.rainOff);
 document.body.classList.toggle("fog-off",settings.fogOff);
 
@@ -7758,7 +7829,7 @@ if(!(window.HL_BOOT&&window.HL_BOOT.needAuth)){
 
 loadOrInit();
 document.body.classList.toggle("reduced-motion",settings.reducedMotion);
-document.body.classList.toggle("mobile-mode",settings.mobileMode);
+applyMobile();
 document.body.classList.toggle("rain-off",settings.rainOff);
 document.body.classList.toggle("fog-off",settings.fogOff);
 refreshUI();
@@ -7767,6 +7838,7 @@ initRain();
 rainLoop();
 lightningLoop();
 initCustomScrollbar();
+askMobileMode();
 
 if(!settings.ambientOff)startAmbient();
 
