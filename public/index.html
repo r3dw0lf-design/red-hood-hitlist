@@ -2116,7 +2116,7 @@ addEventListener("unhandledrejection",function(e){log(e.reason);});})();
 </script>
 <script src="epi.v1.js"></script>
 <style>.dlg-portrait.photo img{max-width:min(70vw,360px);object-position:bottom}.dlg-wrap{max-width:calc(100% - 24px)}</style>
-<style>/* snappy UI: transitions take 80ms */@media (prefers-reduced-motion:no-preference){*,*::before,*::after{transition-duration:.08s!important;transition-delay:0s!important}}</style></head>
+<style id="ux-motion">/* motion rules: press feedback, quick ease-out, bigger submit buttons */button,[role=button],.btn{touch-action:manipulation}@media (pointer:coarse){button[type=submit],input[type=submit]{min-height:44px}}@media (prefers-reduced-motion:no-preference){button,[role=button],.btn,a,input,select,textarea{transition-duration:.18s!important;transition-delay:0s!important;transition-timing-function:cubic-bezier(.2,.8,.2,1)!important}button:not(:disabled):active,[role=button]:active,.btn:active{scale:.96}}</style></head>
 
 <body>
 
