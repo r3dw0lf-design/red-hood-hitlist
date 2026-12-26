@@ -128,12 +128,9 @@ async function rateBlocked(env, key, limit) {
 }
 async function rateHit(env, key, windowSec) {
   const t = now();
-  const row = await env.DB.prepare("SELECT count, reset_at FROM rate_limits WHERE key = ?").bind(key).first();
-  if (!row || row.reset_at <= t) {
-    await env.DB.prepare("INSERT OR REPLACE INTO rate_limits (key, count, reset_at) VALUES (?, 1, ?)").bind(key, t + windowSec).run();
-  } else {
-    await env.DB.prepare("UPDATE rate_limits SET count = count + 1 WHERE key = ?").bind(key).run();
-  }
+  const row = await env.DB.prepare("INSERT INTO rate_limits (key, count, reset_at) VALUES (?1, 1, ?2) ON CONFLICT(key) DO UPDATE SET count = CASE WHEN reset_at <= ?3 THEN 1 ELSE count + 1 END, reset_at = CASE WHEN reset_at <= ?3 THEN ?2 ELSE reset_at END RETURNING count, reset_at")
+    .bind(key, t + windowSec, t).first();
+  return { count: row.count, wait: row.reset_at - t };
 }
 const waitText = (sec) => (sec > 90 ? `${Math.ceil(sec / 60)} minutes` : `${sec} seconds`);
 
@@ -289,17 +286,19 @@ async function login(request, env, url) {
   const perUserKey = `login:${ip}:${lower}`;
   const perIpKey = `loginip:${ip}`;
 
-  const wait = Math.max(await rateBlocked(env, perUserKey, 8), await rateBlocked(env, perIpKey, 40));
-  if (wait) return fail(429, `Too many failed attempts. Try again in ${waitText(wait)}.`);
+  const mine = await rateHit(env, perUserKey, 900);
+  const net = mine.count > 8 ? { count: 0, wait: 0 } : await rateHit(env, perIpKey, 900);
+  if (mine.count > 8 || net.count > 40) return fail(429, `Too many failed attempts. Try again in ${waitText(mine.count > 8 ? mine.wait : net.wait)}.`);
 
   const user = await env.DB.prepare("SELECT id, username, password_hash FROM users WHERE username_lower = ?").bind(lower).first();
   const ok = await verifyPassword(password, user ? user.password_hash : DUMMY_HASH);
 
   if (!user || !ok) {
-    await rateHit(env, perUserKey, 900);
-    await rateHit(env, perIpKey, 900);
     return fail(401, "Wrong username or password.", { code: "bad_credentials" });
   }
+  // right password: it does not count against the limits
+  await env.DB.prepare("DELETE FROM rate_limits WHERE key = ?").bind(perUserKey).run();
+  await env.DB.prepare("UPDATE rate_limits SET count = count - 1 WHERE key = ?").bind(perIpKey).run();
 
   const status = await nameStatus(env, user);
   if (status.deleted) return fail(401, "This account was deleted because its username was not changed in time.");
