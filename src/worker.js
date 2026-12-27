@@ -246,13 +246,11 @@ async function register(request, env, url) {
   const password = body.password;
 
   const ip = clientIp(request);
-  const wait = await rateBlocked(env, `reg:${ip}`, 10);
-  if (wait) return fail(429, `Too many sign-ups from this network. Try again in ${waitText(wait)}.`);
-
   const bad = checkUsername(username) || checkPassword(password, username);
   if (bad) return fail(400, bad);
 
-  await rateHit(env, `reg:${ip}`, 3600);
+  const hit = await rateHit(env, `reg:${ip}`, 3600); // count and check in one step, so parallel tries can't slip past
+  if (hit.count > 10) return fail(429, `Too many sign-ups from this network. Try again in ${waitText(hit.wait)}.`);
 
   const lower = username.toLowerCase();
   const exists = await env.DB.prepare("SELECT id FROM users WHERE username_lower = ?").bind(lower).first();
