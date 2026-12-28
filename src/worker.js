@@ -239,6 +239,15 @@ async function rename(request, env, url) {
 
 /* ---------- route handlers ---------- */
 
+// Turnstile human check. Off until the TURNSTILE_SECRET variable is set, so the site works without it.
+async function human(env, token, ip) {
+  if (!env.TURNSTILE_SECRET) return true;
+  try {
+    const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: String(token || ""), remoteip: ip }), signal: AbortSignal.timeout(5000) });
+    return (await r.json()).success === true;
+  } catch { return false; }
+}
+
 async function register(request, env, url) {
   const { body, error } = await readJson(request);
   if (error) return error;
@@ -248,6 +257,8 @@ async function register(request, env, url) {
   const ip = clientIp(request);
   const bad = checkUsername(username) || checkPassword(password, username);
   if (bad) return fail(400, bad);
+
+  if (!(await human(env, body.cf, ip))) return fail(400, "Please complete the human check.");
 
   const hit = await rateHit(env, `reg:${ip}`, 3600); // count and check in one step, so parallel tries can't slip past
   if (hit.count > 10) return fail(429, `Too many sign-ups from this network. Try again in ${waitText(hit.wait)}.`);

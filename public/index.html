@@ -2135,6 +2135,7 @@ addEventListener("unhandledrejection",function(e){log(e.reason);});})();
 <div class="hl-hint" id="hlUserHint"></div>
 <label>PASSWORD<span class="hl-pw"><input id="hlPass" type="password" autocomplete="current-password" maxlength="128"><button type="button" id="hlEye">SHOW</button></span></label>
 <label id="hlConfirmRow" hidden>CONFIRM PASSWORD<input id="hlPass2" type="password" autocomplete="new-password" maxlength="128"></label>
+<div id="hlTs" hidden></div>
 <label class="hl-check" id="hlImportRow" hidden><input type="checkbox" id="hlImport" checked><span>Import my existing offline progress into this account</span></label>
 <div class="hl-err" id="hlErr" role="alert"></div>
 <button class="hl-submit" id="hlSubmit" type="submit">LOG IN</button>
@@ -8141,6 +8142,8 @@ showConflict(sv.data);
 
 /* ---------- login / register overlay ---------- */
 
+var TS_KEY="0x4AAAAAAHFWYHJHwrG9xWIC"; // Cloudflare Turnstile site key (public). Empty = no human check.
+var hlCf="";
 function setErr(msg){$("hlErr").textContent=msg||"";}
 
 function showAuth(m){
@@ -8155,6 +8158,8 @@ $("hlTabReg").hidden=reauth;
 $("hlSubmit").textContent=mode==="register"?"CREATE ACCOUNT":"LOG IN";
 $("hlConfirmRow").hidden=mode!=="register";
 $("hlImportRow").hidden=!(mode==="register"&&lsGet(BASE));
+$("hlTs").hidden=mode!=="register";
+if(mode==="register"&&TS_KEY){var go2=function(){window.turnstile&&turnstile.render("#hlTs",{sitekey:TS_KEY,callback:function(t){hlCf=t;}});};if(window.turnstile)go2();else{var ts=document.createElement("script");ts.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";ts.onload=go2;document.head.appendChild(ts);}}
 $("hlPass").setAttribute("autocomplete",mode==="register"?"new-password":"current-password");
 $("hlAuthClose").hidden=!!boot.needAuth||reauth;
 $("hlOffline").textContent=reauth?"Keep playing without syncing for now":(boot.needAuth?"Play offline (saves only on this device)":"Back to the game");
@@ -8205,7 +8210,7 @@ busy=true;
 $("hlSubmit").disabled=true;
 var importLocal=(mode==="register"&&!$("hlImportRow").hidden&&$("hlImport").checked);
 
-api("POST",mode==="register"?"register":"login",{username:u,password:p}).then(function(r){
+api("POST",mode==="register"?"register":"login",{username:u,password:p,cf:hlCf}).then(function(r){
 if(r.net){setErr("Can't reach the server. Check your connection.");return null;}
 if(r.unavailable){setErr("Accounts aren't available on this server yet. You can still play offline.");return null;}
 if(!r.ok){setErr((r.data&&r.data.error)||"Something went wrong. Try again.");return null;}
